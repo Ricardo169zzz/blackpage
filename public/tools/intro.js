@@ -71,6 +71,103 @@ export function renderSplashMarkup(style = "bauhaus") {
   `;
 }
 
+export function mountStoragePermissionGate(container, {
+  onGranted = () => {},
+} = {}) {
+  const checkGranted = () => {
+    try {
+      return Boolean(window.BlackpageNative?.hasAllFilesPermission?.());
+    } catch {
+      return true;
+    }
+  };
+
+  if (checkGranted()) {
+    onGranted();
+    return;
+  }
+
+  let statusMsg = "";
+
+  const renderGate = () => {
+    container.innerHTML = `
+      <div class="bpo-shell">
+        <header class="bpo-top">
+          <div class="bpo-step-indicator">
+            <span class="bpo-step-count">IZIN PENYIMPANAN</span>
+          </div>
+          <div class="bpo-top-actions">
+            <span class="bpo-mono-tag">ANDROID APK</span>
+          </div>
+        </header>
+
+        <main class="bpo-main">
+          <div class="bpo-step">
+            <div class="bpo-manga-head bpo-wipe" style="--st:0">
+              <span class="bpo-ch-badge">PERMISSIONS</span>
+              <span class="bpo-mono-tag">WAJIB DIAKTIFKAN</span>
+            </div>
+
+            <div class="bpo-step-body">
+              <h2 class="bpo-display">
+                <span class="bpo-line-mask"><span class="bpo-slice" style="--st:1">Izinkan akses</span></span>
+                <span class="bpo-line-mask"><span class="bpo-slice" style="--st:2">file perangkat.</span></span>
+              </h2>
+
+              <div class="bpo-sync-box bpo-wipe" style="--st:3">
+                <div class="bpo-sync-title">Catatan Privasi</div>
+                <p class="bpo-lead" style="margin:0;">
+                  Blackpage <strong>tidak mengambil data pribadi</strong> apa pun. Izin ini hanya digunakan untuk membaca &amp; memulihkan data unduhan serta backup aplikasi Blackpage milikmu dari versi sebelumnya di folder <code>Download/Blackpage</code>.
+                </p>
+                ${statusMsg ? `<div class="bpo-sync-err">${statusMsg}</div>` : ""}
+              </div>
+
+              <button type="button" class="bpo-enter-btn bpo-wipe" style="--st:4" id="bpoGrantPermBtn">
+                <span>AKTIFKAN IZIN PENYIMPANAN</span>
+                <span>→</span>
+              </button>
+
+              <button type="button" class="bpo-nav-btn bpo-wipe" style="--st:5;width:100%;" id="bpoCheckPermBtn">
+                SAYA SUDAH AKTIFKAN — LANJUTKAN
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    `;
+
+    container.querySelector("#bpoGrantPermBtn")?.addEventListener("click", () => {
+      try {
+        window.BlackpageNative?.requestAllFilesPermission?.();
+      } catch { }
+    });
+
+    container.querySelector("#bpoCheckPermBtn")?.addEventListener("click", () => {
+      if (checkGranted()) {
+        window.removeEventListener("focus", onResumeCheck);
+        document.removeEventListener("visibilitychange", onResumeCheck);
+        onGranted();
+      } else {
+        statusMsg = "Izin akses file belum aktif. Aktifkan 'Izinkan akses ke semua file' untuk Blackpage lalu tekan tombol di bawah.";
+        renderGate();
+      }
+    });
+  };
+
+  const onResumeCheck = () => {
+    if (document.visibilityState === "hidden") return;
+    if (checkGranted()) {
+      window.removeEventListener("focus", onResumeCheck);
+      document.removeEventListener("visibilitychange", onResumeCheck);
+      onGranted();
+    }
+  };
+
+  window.addEventListener("focus", onResumeCheck);
+  document.addEventListener("visibilitychange", onResumeCheck);
+  renderGate();
+}
+
 export function mountOnboarding(container, {
   initialStep = 1,
   prefs = {},

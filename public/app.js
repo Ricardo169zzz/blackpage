@@ -3,7 +3,7 @@ import { createMusicPlayer } from "./tools/music-player.js";
 import { createBgEffects } from "./tools/bg-effects.js";
 import { quranTool } from "./tools/quran.js";
 import { mountAnimeApp } from "./tools/anime.js";
-import { mountOnboarding, renderSplashMarkup } from "./tools/intro.js";
+import { mountOnboarding, mountStoragePermissionGate, renderSplashMarkup } from "./tools/intro.js";
 
 const API_BASE_KEY = "tools_op_api_base_v1";
 const TT_HISTORY_KEY = "tools_op_tiktok_history_v1";
@@ -11,7 +11,7 @@ const THEME_KEY = "tools_op_theme_v1";
 const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
-const APP_VERSION = "1.6.4";
+const APP_VERSION = "1.6.5";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -3728,31 +3728,48 @@ if (bpIntroEl) {
     }, delayMs);
   };
 
-  if (!prefs.onboardingDone) {
+  const startIntroFlow = () => {
+    const latestPrefs = getPrefs();
+    if (!latestPrefs.onboardingDone) {
+      bpIntroEl.removeAttribute("aria-hidden");
+      mountOnboarding(bpIntroEl, {
+        prefs: latestPrefs,
+        githubUser: "Ricardo169zzz",
+        githubRepo: GITHUB_REPO,
+        appVersion: APP_VERSION,
+        onSavePrefs: (patch) => savePrefs({ ...getPrefs(), ...patch }),
+        onToggleTheme: () => {
+          const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+          const next = current === "dark" ? "light" : "dark";
+          localStorage.setItem(THEME_KEY, next);
+          applyTheme(next);
+        },
+        getThemeLabel: () => (document.documentElement.dataset.theme === "dark" ? "DARK" : "LIGHT"),
+        onScanFolder: (folderPath, onProgress) => scanDeviceBlackpageFolder(folderPath, onProgress),
+        onScanWebFiles: (fileList) => scanWebFileList(fileList),
+        onSyncFolder: (scanResult) => syncScannedFolderData(scanResult),
+        onFinish: () => {
+          if (activePage === "home") renderHome(true);
+          finishIntro(60);
+        },
+      });
+    } else {
+      bpIntroEl.innerHTML = renderSplashMarkup(latestPrefs.introStyle || "bauhaus");
+      finishIntro(reduce ? 50 : 1250);
+    }
+  };
+
+  const needsStorageGate =
+    window.Capacitor?.isNativePlatform?.() &&
+    typeof window.BlackpageNative?.hasAllFilesPermission === "function" &&
+    !window.BlackpageNative.hasAllFilesPermission();
+
+  if (needsStorageGate) {
     bpIntroEl.removeAttribute("aria-hidden");
-    mountOnboarding(bpIntroEl, {
-      prefs,
-      githubUser: "Ricardo169zzz",
-      githubRepo: GITHUB_REPO,
-      appVersion: APP_VERSION,
-      onSavePrefs: (patch) => savePrefs({ ...getPrefs(), ...patch }),
-      onToggleTheme: () => {
-        const current = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-        const next = current === "dark" ? "light" : "dark";
-        localStorage.setItem(THEME_KEY, next);
-        applyTheme(next);
-      },
-      getThemeLabel: () => (document.documentElement.dataset.theme === "dark" ? "DARK" : "LIGHT"),
-      onScanFolder: (folderPath, onProgress) => scanDeviceBlackpageFolder(folderPath, onProgress),
-      onScanWebFiles: (fileList) => scanWebFileList(fileList),
-      onSyncFolder: (scanResult) => syncScannedFolderData(scanResult),
-      onFinish: () => {
-        if (activePage === "home") renderHome(true);
-        finishIntro(60);
-      },
+    mountStoragePermissionGate(bpIntroEl, {
+      onGranted: () => startIntroFlow(),
     });
   } else {
-    bpIntroEl.innerHTML = renderSplashMarkup(prefs.introStyle || "bauhaus");
-    finishIntro(reduce ? 50 : 1250);
+    startIntroFlow();
   }
 }
