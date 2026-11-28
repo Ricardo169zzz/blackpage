@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.8";
-const UI_VERSION = "1.6.8";
+const UI_VERSION = "1.6.8.1";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -1086,9 +1086,25 @@ function renderToolsPage(fromPopstate = false) {
       <span class="bp-amfinder-hero-arrow" aria-hidden="true">→</span>
     </button>
 
-    <button type="button" class="btn btn-primary" id="openStickerWaBtn" style="width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
-      <span>STICKER WA (SIGSTICK)</span>
-      <span>→</span>
+    <button type="button" class="bp-sticker-hero-btn" id="openStickerWaBtn">
+      <span class="bp-sticker-corner" aria-hidden="true"></span>
+      <div class="bp-sticker-hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M15 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9z"></path>
+          <polyline points="15 3 15 9 21 9"></polyline>
+          <circle cx="9.5" cy="12.5" r="1" fill="currentColor"></circle>
+          <circle cx="14.5" cy="12.5" r="1" fill="currentColor"></circle>
+          <path d="M9.5 16a3.5 3.5 0 0 0 5 0"></path>
+        </svg>
+      </div>
+      <div class="bp-sticker-hero-copy">
+        <div class="bp-sticker-hero-top">
+          <span class="bp-sticker-hero-title">STICKER WA</span>
+          <span class="bp-sticker-hero-badge">SIGSTICK</span>
+        </div>
+        <span class="bp-sticker-hero-sub">Jelajahi pack stiker &amp; kirim langsung ke WhatsApp</span>
+      </div>
+      <span class="bp-sticker-hero-arrow" aria-hidden="true">→</span>
     </button>
 
     <input
