@@ -13,7 +13,7 @@ const THEME_KEY = "tools_op_theme_v1";
 const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
-const APP_VERSION = "1.6.6";
+const APP_VERSION = "1.6.7";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -787,13 +787,13 @@ function renderNav() {
   if (activePage === "amfinder") {
     navEl.classList.remove("is-anime-nav");
     navEl.innerHTML = `
-      <button class="nav-btn ${amFinderNavTab === "katalog" ? "active" : ""}" data-amfinder-nav="katalog">
+      <button class="nav-btn active" data-amfinder-nav="katalog">
         ${NAV_ICONS.tools}
         <span>Katalog</span>
       </button>
-      <button class="nav-btn ${amFinderNavTab === "live" ? "active" : ""}" data-amfinder-nav="live">
-        ${ANIME_NAV_ICONS.search}
-        <span>Cari Live</span>
+      <button class="nav-btn" data-page="tools">
+        ${ANIME_NAV_ICONS.exit}
+        <span>Tools</span>
       </button>
     `;
     return;
@@ -3398,9 +3398,9 @@ function upgradeVideoPlayer(videoEl) {
     }
     try {
       screen.orientation?.unlock?.();
-    } catch {}
+    } catch { }
     if (document.fullscreenElement === wrap) {
-      document.exitFullscreen?.().catch(() => {});
+      document.exitFullscreen?.().catch(() => { });
     }
   };
 
@@ -3422,7 +3422,7 @@ function upgradeVideoPlayer(videoEl) {
         document.body.classList.add("bp-has-fs-video");
       } catch {
         if (document.fullscreenElement === wrap) {
-          await document.exitFullscreen?.().catch(() => {});
+          await document.exitFullscreen?.().catch(() => { });
         }
         enterPseudoFs(true);
       }
@@ -3433,7 +3433,7 @@ function upgradeVideoPlayer(videoEl) {
       wrap.classList.remove("is-landscape-rot");
       try {
         await screen.orientation?.lock?.("portrait");
-      } catch {}
+      } catch { }
     });
   };
 

@@ -1,5 +1,3 @@
-const AMFINDER_SEARCH_URL = "https://amfinder.web.id/search";
-
 function fmtCount(n) {
   const num = Number(n || 0);
   if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
@@ -8,7 +6,7 @@ function fmtCount(n) {
 }
 
 export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange, onExit }) {
-  let view = "katalog"; // "katalog" | "live"
+  let view = "katalog"; // "katalog" | "detail"
   let items = [];
   let loading = true;
   let errorMsg = "";
@@ -16,7 +14,13 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
   let typeFilter = "all"; // "all" | "5mb" | "xml"
   let page = 1;
   let previewId = "";
-  let liveUrl = AMFINDER_SEARCH_URL;
+
+  let selectedItem = null;
+  let detailLoading = false;
+  let detailError = "";
+  let detailResult = null;
+  let copiedUrl = "";
+
   const PER_PAGE = 10;
 
   const setView = (next) => {
@@ -47,6 +51,33 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
     }
   }
 
+  async function openPresetDetail(item) {
+    selectedItem = item;
+    detailLoading = true;
+    detailError = "";
+    detailResult = null;
+    copiedUrl = "";
+    setView("detail");
+    render();
+    try {
+      const res = await fetch(`${API_BASE}/api/amfinder/preset`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: item.url, id: item.id }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.ok) {
+        throw new Error(data?.message || "Gagal mengambil link preset.");
+      }
+      detailResult = data;
+    } catch (err) {
+      detailError = err?.message || "Gagal mengambil link preset.";
+    } finally {
+      detailLoading = false;
+      render();
+    }
+  }
+
   function getFiltered() {
     const q = query.trim().toLowerCase();
     return items.filter((it) => {
@@ -66,32 +97,86 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
   }
 
   function render() {
-    if (view === "live") {
+    if (view === "detail" && selectedItem) {
+      const links = detailResult?.presetLinks || [];
       stageEl.innerHTML = `
         <div class="bp-amf-shell">
-          <div class="bp-amf-topbar">
-            <button type="button" class="btn" id="amfBackKatalogBtn">← Katalog</button>
-            <button type="button" class="btn" id="amfResetLiveBtn">Cari Baru</button>
-            <a class="btn btn-primary" href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener noreferrer">Browser ↗</a>
+          <div class="bp-amf-head">
+            <button type="button" class="btn" id="amfBackToListBtn">← Katalog</button>
+            <span class="tag">${escapeHtml(selectedItem.presetType.toUpperCase())}</span>
           </div>
-          <div class="bp-amf-frame-wrap">
-            <iframe
-              id="amfLiveFrame"
-              src="${escapeHtml(liveUrl)}"
-              title="AM Preset Finder Live"
-              loading="lazy"
-              allow="clipboard-read; clipboard-write; autoplay; fullscreen"
-            ></iframe>
+
+          <article class="bp-amf-card">
+            <div class="bp-amf-card-row">
+              <img class="bp-amf-thumb" src="${escapeHtml(proxyUrl(selectedItem.thumb))}" alt="${escapeHtml(selectedItem.title)}" />
+              <div class="bp-amf-meta">
+                <h3 class="bp-amf-title">${escapeHtml(selectedItem.title)}</h3>
+                <div class="bp-amf-author">${escapeHtml(selectedItem.author)} · ${fmtCount(selectedItem.views)} views</div>
+                <div class="bp-amf-badges">
+                  <span class="bp-amf-type is-${escapeHtml(selectedItem.presetType)}">${escapeHtml(selectedItem.presetType.toUpperCase())}</span>
+                  <span class="bp-amf-count">${selectedItem.presetCount} preset</span>
+                </div>
+              </div>
+            </div>
+            ${
+              selectedItem.playUrl
+                ? `<div class="bp-amf-video-box">
+                     <video class="video-preview" src="${escapeHtml(proxyUrl(selectedItem.playUrl))}" controls playsinline loop preload="metadata"></video>
+                   </div>`
+                : ""
+            }
+          </article>
+
+          <div class="bp-amf-banner">
+            <div class="bp-amf-banner-title">HASIL LINK PRESET</div>
+            <div class="bp-amf-banner-sub">Link diambil langsung dari caption & komentar video TikTok ke dalam aplikasi.</div>
           </div>
+
+          ${
+            detailLoading
+              ? `<div class="bp-amf-empty">Mencari link Alight Motion / XML di komentar...</div>`
+              : detailError
+              ? `<div class="bp-amf-empty">${escapeHtml(detailError)}<br><button type="button" class="btn" id="amfRetryDetailBtn" style="margin-top:8px;">Coba Lagi</button></div>`
+              : links.length === 0
+              ? `<div class="bp-amf-empty">Link preset belum ditemukan di caption/komentar video ini.</div>`
+              : `<div class="bp-amf-links-list">
+                  ${links
+                    .map(
+                      (lk) => `
+                        <div class="bp-amf-link-card">
+                          <div class="bp-amf-badges">
+                            <span class="bp-amf-type ${lk.kind === "5MB" ? "is-5mb" : ""}">${escapeHtml(lk.kind)}</span>
+                            <span class="bp-amf-count">@${escapeHtml(lk.author)}</span>
+                          </div>
+                          <div class="bp-amf-link-url">${escapeHtml(lk.url)}</div>
+                          ${lk.context ? `<div class="bp-amf-link-ctx">${escapeHtml(lk.context)}</div>` : ""}
+                          <div class="bp-amf-actions">
+                            <button type="button" class="btn" data-amf-copy="${escapeHtml(lk.url)}">${copiedUrl === lk.url ? "Tersalin ✓" : "Salin Link"}</button>
+                            <a class="btn btn-primary" href="${escapeHtml(lk.url)}" target="_blank" rel="noopener noreferrer">Buka Preset ↗</a>
+                          </div>
+                        </div>
+                      `
+                    )
+                    .join("")}
+                </div>`
+          }
         </div>
       `;
-      stageEl.querySelector("#amfBackKatalogBtn")?.addEventListener("click", () => {
+
+      stageEl.querySelector("#amfBackToListBtn")?.addEventListener("click", () => {
         setView("katalog");
         render();
       });
-      stageEl.querySelector("#amfResetLiveBtn")?.addEventListener("click", () => {
-        liveUrl = AMFINDER_SEARCH_URL;
-        render();
+      stageEl.querySelector("#amfRetryDetailBtn")?.addEventListener("click", () => openPresetDetail(selectedItem));
+      stageEl.querySelectorAll("[data-amf-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const val = btn.dataset.amfCopy || "";
+          try {
+            await navigator.clipboard.writeText(val);
+            copiedUrl = val;
+            render();
+          } catch {}
+        });
       });
       return;
     }
@@ -110,7 +195,7 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
 
         <div class="bp-amf-banner">
           <div class="bp-amf-banner-title">AM PRESET FINDER</div>
-          <div class="bp-amf-banner-sub">Katalog preset populer (5MB & XML). Klik <b>Cari Live</b> di bawah atau <b>Ambil Preset</b> untuk cari preset apapun & salin link Alight Motion-nya.</div>
+          <div class="bp-amf-banner-sub">Katalog preset populer (5MB & XML). Tekan <b>Ambil Preset →</b> untuk langsung tarik link presetnya ke dalam aplikasi.</div>
         </div>
 
         <div class="bp-amf-controls">
@@ -125,7 +210,6 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
             <button type="button" class="cat-pill ${typeFilter === "all" ? "active" : ""}" data-amf-type="all">SEMUA</button>
             <button type="button" class="cat-pill ${typeFilter === "5mb" ? "active" : ""}" data-amf-type="5mb">5MB</button>
             <button type="button" class="cat-pill ${typeFilter === "xml" ? "active" : ""}" data-amf-type="xml">XML</button>
-            <button type="button" class="btn btn-primary" id="amfOpenLiveBtn" style="margin-left:auto;">Cari Live →</button>
           </div>
         </div>
 
@@ -135,7 +219,7 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
             : errorMsg
             ? `<div class="bp-amf-empty">${escapeHtml(errorMsg)}<br><button type="button" class="btn" id="amfRetryBtn" style="margin-top:8px;">Coba Lagi</button></div>`
             : slice.length === 0
-            ? `<div class="bp-amf-empty">Preset tidak ditemukan di katalog. Coba tab <b>Cari Live</b> untuk pencarian penuh.</div>`
+            ? `<div class="bp-amf-empty">Preset tidak ditemukan di katalog.</div>`
             : `<div class="bp-amf-list">
                 ${slice
                   .map((it) => {
@@ -153,7 +237,7 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
                             <div class="bp-amf-author">${escapeHtml(it.author)} · ${fmtCount(it.views)} views · ${fmtCount(it.likes)} ♥</div>
                             <div class="bp-amf-actions">
                               <button type="button" class="btn" data-amf-preview="${escapeHtml(it.id)}">${isPreview ? "Tutup Video" : "Preview"}</button>
-                              <button type="button" class="btn btn-primary" data-amf-open="${escapeHtml(it.presetUrl)}">Ambil Preset →</button>
+                              <button type="button" class="btn btn-primary" data-amf-grab="${escapeHtml(it.id)}">Ambil Preset →</button>
                             </div>
                           </div>
                         </div>
@@ -185,11 +269,6 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
 
     stageEl.querySelector("#amfExitBtn")?.addEventListener("click", () => onExit?.());
     stageEl.querySelector("#amfRetryBtn")?.addEventListener("click", () => loadExplore());
-    stageEl.querySelector("#amfOpenLiveBtn")?.addEventListener("click", () => {
-      liveUrl = AMFINDER_SEARCH_URL;
-      setView("live");
-      render();
-    });
 
     const searchInput = stageEl.querySelector("#amfSearchInput");
     searchInput?.addEventListener("input", (e) => {
@@ -219,11 +298,11 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
       });
     });
 
-    stageEl.querySelectorAll("[data-amf-open]").forEach((btn) => {
+    stageEl.querySelectorAll("[data-amf-grab]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        liveUrl = btn.dataset.amfOpen || AMFINDER_SEARCH_URL;
-        setView("live");
-        render();
+        const id = btn.dataset.amfGrab;
+        const item = items.find((x) => x.id === id);
+        if (item) openPresetDetail(item);
       });
     });
 
@@ -244,12 +323,8 @@ export function mountAmFinderApp(stageEl, { API_BASE, escapeHtml, onRouteChange,
   loadExplore();
 
   return {
-    switchNav(next) {
-      if (next === "live") {
-        setView("live");
-      } else {
-        setView("katalog");
-      }
+    switchNav() {
+      setView("katalog");
       render();
     },
   };
