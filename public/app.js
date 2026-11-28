@@ -13,7 +13,8 @@ const THEME_KEY = "tools_op_theme_v1";
 const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
-const APP_VERSION = "1.6.7";
+const APP_VERSION = "1.6.8";
+const UI_VERSION = "1.6.8";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -3978,6 +3979,118 @@ function setOfflineBadge() {
   }, 8000);
 }
 
+let otaPromptShownForSession = false;
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const res = String(reader.result || "");
+      const idx = res.indexOf(",");
+      resolve(idx >= 0 ? res.slice(idx + 1) : res);
+    };
+    reader.onerror = () => reject(new Error("Gagal membaca file update."));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function showOtaUpdateModal(manifest) {
+  if (document.getElementById("bpOtaModal")) return;
+  const notes = Array.isArray(manifest.notes) && manifest.notes.length
+    ? manifest.notes
+    : ["Perbaikan bug & peningkatan performa aplikasi."];
+  const totalFiles = Array.isArray(manifest.files) ? manifest.files.length : 0;
+
+  const modal = document.createElement("div");
+  modal.id = "bpOtaModal";
+  modal.className = "bp-modal-backdrop";
+  modal.innerHTML = `
+    <div class="bp-modal bp-ota-modal" role="dialog" aria-modal="true">
+      <div class="bp-modal-head">
+        <h3>PEMBARUAN RINGAN</h3>
+        <span class="tag">v${escapeHtml(manifest.version)}</span>
+      </div>
+      <p class="bp-modal-desc">Ada pembaruan kecil yang bisa langsung diterapkan tanpa install ulang APK:</p>
+      <ul class="bp-ota-notes">
+        ${notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}
+      </ul>
+      <div id="bpOtaProgressBox" hidden style="margin-bottom:12px;">
+        <div style="font-family:var(--font-mono);font-size:0.74rem;margin-bottom:4px;" id="bpOtaProgressText">Menyiapkan...</div>
+        <div style="height:8px;border:2px solid var(--ink);background:var(--paper-alt);overflow:hidden;">
+          <div id="bpOtaProgressBar" style="height:100%;width:0%;background:var(--accent);transition:width 0.15s linear;"></div>
+        </div>
+      </div>
+      <div class="bp-modal-actions">
+        <button type="button" class="btn" id="bpOtaLaterBtn">Nanti</button>
+        <button type="button" class="btn btn-primary" id="bpOtaApplyBtn">Perbarui Sekarang</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const laterBtn = modal.querySelector("#bpOtaLaterBtn");
+  const applyBtn = modal.querySelector("#bpOtaApplyBtn");
+  const progBox = modal.querySelector("#bpOtaProgressBox");
+  const progText = modal.querySelector("#bpOtaProgressText");
+  const progBar = modal.querySelector("#bpOtaProgressBar");
+
+  laterBtn?.addEventListener("click", () => modal.remove());
+
+  applyBtn?.addEventListener("click", async () => {
+    const fsPlugin = window.Capacitor?.Plugins?.Filesystem;
+    const nativeBridge = window.BlackpageNative;
+    if (!fsPlugin || typeof nativeBridge?.applyOtaPath !== "function" || !totalFiles) {
+      window.location.reload();
+      return;
+    }
+
+    applyBtn.disabled = true;
+    laterBtn.disabled = true;
+    progBox.hidden = false;
+    const base = getApiBase();
+
+    try {
+      for (let i = 0; i < manifest.files.length; i++) {
+        const f = manifest.files[i];
+        progText.textContent = `Mengunduh ${i + 1} / ${totalFiles}: ${f.path}`;
+        progBar.style.width = `${Math.round(((i + 1) / totalFiles) * 100)}%`;
+        const resp = await fetch(`${base}/${f.path}?ota=${encodeURIComponent(manifest.version)}`, {
+          cache: "no-store",
+        });
+        if (!resp.ok) throw new Error(`Gagal unduh ${f.path}`);
+        const b64 = await blobToBase64(await resp.blob());
+        await fsPlugin.writeFile({
+          path: `ota-web/${f.path}`,
+          data: b64,
+          directory: "DATA",
+          recursive: true,
+        });
+      }
+      progText.textContent = "Menerapkan pembaruan...";
+      nativeBridge.applyOtaPath(nativeBridge.getOtaDir());
+    } catch (err) {
+      progText.textContent = err?.message || "Gagal menerapkan pembaruan.";
+      applyBtn.disabled = false;
+      laterBtn.disabled = false;
+    }
+  });
+}
+
+async function checkOtaUpdate() {
+  if (otaPromptShownForSession) return;
+  if (!localStorage.getItem(ONBOARDED_KEY)) return;
+  const res = await fetch(`${getApiBase()}/api/ota/manifest`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!res.ok) return;
+  const manifest = await res.json();
+  if (!manifest?.ok || !manifest.version) return;
+  if (manifest.version === UI_VERSION) return;
+  otaPromptShownForSession = true;
+  showOtaUpdateModal(manifest);
+}
+
 async function checkHealth() {
   clearTimeout(offlinePollTimer);
   try {
@@ -3992,6 +4105,7 @@ async function checkHealth() {
     statusEl.lastElementChild.textContent = hasUpdate ? `UPDATE ${info.version}` : "ONLINE";
     if (getPrefs().autoUpdate) {
       checkAppUpdate().catch(() => { });
+      checkOtaUpdate().catch(() => { });
     }
   } catch {
     setOfflineBadge();

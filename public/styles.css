@@ -7121,6 +7121,17 @@ body.bp-has-fs-video .tool-nav {
 .bp-amf-banner-title { font-size: 0.92rem; font-weight: 800; letter-spacing: 0.04em; }
 .bp-amf-banner-sub { font-size: 0.76rem; color: var(--muted); margin-top: 3px; line-height: 1.4; }
 .bp-amf-controls { display: flex; flex-direction: column; gap: 8px; }
+.bp-amf-mode-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.bp-amf-paste-box {
+  background: var(--surface);
+  border: 2.5px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bp-amf-paste-label { font-size: 0.82rem; font-weight: 800; letter-spacing: 0.03em; }
 .bp-amf-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .bp-amf-list { display: flex; flex-direction: column; gap: 10px; }
 .bp-amf-card {
@@ -7210,6 +7221,17 @@ body.bp-has-fs-video .tool-nav {
   line-height: 1.38;
   white-space: pre-line;
   word-break: break-word;
+}
+
+.bp-ota-notes {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
