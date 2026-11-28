@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.8";
-const UI_VERSION = "1.6.8.1";
+const UI_VERSION = "1.6.8.2";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -4070,9 +4070,10 @@ function showOtaUpdateModal(manifest) {
         const f = manifest.files[i];
         progText.textContent = `Mengunduh ${i + 1} / ${totalFiles}: ${f.path}`;
         progBar.style.width = `${Math.round(((i + 1) / totalFiles) * 100)}%`;
-        const resp = await fetch(`${base}/${f.path}?ota=${encodeURIComponent(manifest.version)}`, {
-          cache: "no-store",
-        });
+        const resp = await fetch(
+          `${base}/api/ota/file?path=${encodeURIComponent(f.path)}&ota=${encodeURIComponent(manifest.version)}`,
+          { cache: "no-store" }
+        );
         if (!resp.ok) throw new Error(`Gagal unduh ${f.path}`);
         const b64 = await blobToBase64(await resp.blob());
         await fsPlugin.writeFile({
