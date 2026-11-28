@@ -646,7 +646,7 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
                 <span>Player tidak mendukung embed di dalam aplikasi (diblokir CSP).</span>
                 <a class="btn btn-primary btn-sm" href="${escapeHtml(data.embedUrl)}" target="_blank" rel="noopener noreferrer">Buka Player di Browser ↗</a>
               </div>`
-            : `<div class="bp-anime-iframe-wrap"><iframe src="${escapeHtml(data.embedUrl)}" allowfullscreen frameborder="0" referrerpolicy="no-referrer"></iframe></div>`)
+            : `<div class="bp-anime-iframe-wrap"><iframe src="${escapeHtml(data.embedUrl)}" allowfullscreen frameborder="0"></iframe></div>`)
           : `<div class="alert alert-error">Stream tidak tersedia untuk episode ini.</div>`;
 
       const isDownloaded = loadAnimeDownloads().some((d) => d.episodeUrl === epUrl);
@@ -674,6 +674,12 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
 
       const vid = body.querySelector("#animeStreamVideo");
       if (vid) {
+        vid.addEventListener("error", () => {
+          if (data.embedUrl && !isNative && vid.isConnected) {
+            const wrap = vid.closest(".bp-video-player") || vid;
+            wrap.outerHTML = `<div class="bp-anime-iframe-wrap"><iframe src="${escapeHtml(data.embedUrl)}" allowfullscreen frameborder="0"></iframe></div>`;
+          }
+        }, { once: true });
         upgradeVideoPlayer?.(vid);
         vid.play?.().catch(() => {});
       }
