@@ -4,6 +4,15 @@ export const INTRO_STYLES = [
   { id: "bauhaus", num: "01", short: "Bauhaus", name: "Bauhaus Grid" },
   { id: "curtain", num: "02", short: "Manga", name: "Manga Ink" },
   { id: "pulse", num: "03", short: "Monogram", name: "Monogram" },
+  { id: "shutter", num: "04", short: "Shutter", name: "Manga Shutter" },
+  { id: "split", num: "05", short: "Split", name: "Split Gate" },
+  { id: "diag", num: "06", short: "Slash", name: "Diagonal Slash" },
+  { id: "type", num: "07", short: "Boot", name: "Terminal Boot" },
+  { id: "horizon", num: "08", short: "Horizon", name: "Horizon Line" },
+  { id: "stamp", num: "09", short: "Stamp", name: "Ink Stamp" },
+  { id: "grid4", num: "10", short: "Quad", name: "Quadrant 4" },
+  { id: "orbit", num: "11", short: "Orbit", name: "Ring Orbit" },
+  { id: "zenith", num: "12", short: "Zenith", name: "Zenith Rise" },
 ];
 
 export function getBauhausLogoSvg(size = 76) {
@@ -45,6 +54,93 @@ export function renderSplashMarkup(style = "bauhaus") {
           ${getBauhausLogoSvg(74)}
         </div>
         <div class="bps-pulse-wordmark">BLACKPAGE</div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "shutter") {
+    return `
+      <div class="bp-splash bp-splash--shutter">
+        <div class="bps-shutter-bars" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="bps-shutter-title">BLACKPAGE</div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "split") {
+    return `
+      <div class="bp-splash bp-splash--split">
+        <div class="bps-split-left" aria-hidden="true"></div>
+        <div class="bps-split-right" aria-hidden="true"></div>
+        <div class="bps-split-core">${getBauhausLogoSvg(66)}<span>BLACKPAGE</span></div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "diag") {
+    return `
+      <div class="bp-splash bp-splash--diag">
+        <div class="bps-diag-beam" aria-hidden="true"></div>
+        <div class="bps-diag-text">BLACKPAGE</div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "type") {
+    return `
+      <div class="bp-splash bp-splash--type">
+        <div class="bps-type-box">
+          <div class="bps-type-line">BP_SYSTEM // READY</div>
+          <div class="bps-type-title">BLACKPAGE</div>
+          <div class="bps-type-bar"><span></span></div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "horizon") {
+    return `
+      <div class="bp-splash bp-splash--horizon">
+        <div class="bps-hz-top">BLACKPAGE</div>
+        <div class="bps-hz-line"></div>
+        <div class="bps-hz-bot">EDITION</div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "stamp") {
+    return `
+      <div class="bp-splash bp-splash--stamp">
+        <div class="bps-stamp-box">${getBauhausLogoSvg(72)}</div>
+        <div class="bps-stamp-seal">BLACKPAGE</div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "grid4") {
+    return `
+      <div class="bp-splash bp-splash--grid4">
+        <div class="bps-g4-quads" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <div class="bps-g4-word">BLACKPAGE</div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "orbit") {
+    return `
+      <div class="bp-splash bp-splash--orbit">
+        <div class="bps-orbit-ring" aria-hidden="true"></div>
+        <div class="bps-orbit-core">${getBauhausLogoSvg(62)}</div>
+        <div class="bps-orbit-word">BLACKPAGE</div>
+      </div>
+    `;
+  }
+
+  if (safeStyle === "zenith") {
+    return `
+      <div class="bp-splash bp-splash--zenith">
+        <div class="bps-zen-mask"><div class="bps-zen-word">BLACKPAGE</div></div>
+        <div class="bps-zen-sub">UTILITY SUITE</div>
       </div>
     `;
   }
@@ -182,10 +278,11 @@ export function mountOnboarding(container, {
   onSyncFolder = null,
   onFinish = () => {},
 } = {}) {
-  let step = Math.max(1, Math.min(6, initialStep));
+  let step = Math.max(1, Math.min(7, initialStep));
   let selectedStyle = INTRO_STYLES.some((s) => s.id === prefs.introStyle)
     ? prefs.introStyle
     : "bauhaus";
+  let previewLoopTimer = null;
   let scanState = {
     loading: false,
     scanningDir: "",
@@ -195,7 +292,7 @@ export function mountOnboarding(container, {
     customInput: "Download/Blackpage",
   };
 
-  const TOTAL = 6;
+  const TOTAL = 7;
 
   async function runAutoScan(folderPath = "Download/Blackpage", autoSync = true) {
     if (!onScanFolder) return;
@@ -203,7 +300,7 @@ export function mountOnboarding(container, {
     scanState.scanningDir = folderPath;
     scanState.syncedMsg = "";
     scanState.customInput = folderPath;
-    if (step === 6) render();
+    if (step === 7) render();
     try {
       const res = await onScanFolder(folderPath, (prog) => {
         scanState.scanningDir = prog?.scanningDir || folderPath;
@@ -231,7 +328,7 @@ export function mountOnboarding(container, {
       };
     }
     scanState.loading = false;
-    if (step === 6) render();
+    if (step === 7) render();
   }
 
   function renderStepBody(currentStep) {
@@ -373,6 +470,54 @@ export function mountOnboarding(container, {
         return `
           <div class="bpo-step bpo-step--4">
             <div class="bpo-manga-head bpo-wipe" style="--st:0">
+              <span class="bpo-ch-badge">第四話 // UPDATE</span>
+              <span class="bpo-mono-tag">v${appVersion}</span>
+            </div>
+
+            <div class="bpo-step-body">
+              <div class="bpo-line-mask">
+                <h2 class="bpo-h2 bpo-slice" style="--st:1">Apa yang baru di versi ini.</h2>
+              </div>
+
+              <div class="bpo-changelog-track">
+                <span class="bpo-cl-line" aria-hidden="true"></span>
+                <div class="bpo-cl-item" style="--st:2">
+                  <span class="bpo-cl-node">01</span>
+                  <div class="bpo-cl-content">
+                    <strong>Nonton Anime + Animasu</strong>
+                    <span>Streaming episode lebih stabil, 5 kategori, &amp; unduhan terpisah.</span>
+                  </div>
+                </div>
+                <div class="bpo-cl-item" style="--st:3">
+                  <span class="bpo-cl-node">02</span>
+                  <div class="bpo-cl-content">
+                    <strong>Sticker WA (SigStick)</strong>
+                    <span>Jelajahi katalog stiker, simpan, &amp; kirim langsung ke WhatsApp.</span>
+                  </div>
+                </div>
+                <div class="bpo-cl-item" style="--st:4">
+                  <span class="bpo-cl-node">03</span>
+                  <div class="bpo-cl-content">
+                    <strong>12 Gaya Intro &amp; Banner Musik</strong>
+                    <span>Pilih 12 animasi masuk di Setting, banner lagu bisa digeser bebas.</span>
+                  </div>
+                </div>
+                <div class="bpo-cl-item" style="--st:5">
+                  <span class="bpo-cl-node">04</span>
+                  <div class="bpo-cl-content">
+                    <strong>Fullscreen 9:16 &amp; Auto-Sync</strong>
+                    <span>Opsi Mode Landscape &amp; pemulihan otomatis folder Download/Blackpage.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+      case 5:
+        return `
+          <div class="bpo-step bpo-step--5">
+            <div class="bpo-manga-head bpo-wipe" style="--st:0">
               <span class="bpo-ch-badge">奥付 // CREATOR</span>
               <span class="bpo-mono-tag">OPEN SOURCE</span>
             </div>
@@ -438,11 +583,11 @@ export function mountOnboarding(container, {
           </div>
         `;
 
-      case 5:
+      case 6:
         return `
-          <div class="bpo-step bpo-step--5">
+          <div class="bpo-step bpo-step--6">
             <div class="bpo-manga-head bpo-wipe" style="--st:0">
-              <span class="bpo-ch-badge">第伍話 // INTRO</span>
+              <span class="bpo-ch-badge">第陸話 // INTRO</span>
               <span class="bpo-mono-tag">PILIH GAYA</span>
             </div>
 
@@ -452,7 +597,7 @@ export function mountOnboarding(container, {
               </div>
 
               <div class="bpo-cards-916 bpo-wipe" style="--st:2">
-                ${INTRO_STYLES.map((item) => `
+                ${INTRO_STYLES.slice(0, 3).map((item) => `
                   <div
                     class="bpo-card-916 ${selectedStyle === item.id ? "is-selected" : ""}"
                     data-intro-style="${item.id}"
@@ -469,7 +614,7 @@ export function mountOnboarding(container, {
               </div>
 
               <div class="bpo-style-btns bpo-wipe" style="--st:3">
-                ${INTRO_STYLES.map((item) => `
+                ${INTRO_STYLES.slice(0, 3).map((item) => `
                   <button
                     type="button"
                     class="bpo-style-btn ${selectedStyle === item.id ? "is-selected" : ""}"
@@ -484,7 +629,7 @@ export function mountOnboarding(container, {
           </div>
         `;
 
-      case 6: {
+      case 7: {
         const chosen = INTRO_STYLES.find((s) => s.id === selectedStyle) || INTRO_STYLES[0];
         const scan = scanState.data;
         const hasPrevData = Boolean(scan && scan.totalCount > 0);
@@ -612,6 +757,27 @@ export function mountOnboarding(container, {
     }
   }
 
+  function startPreviewLoop() {
+    if (previewLoopTimer) {
+      clearInterval(previewLoopTimer);
+      previewLoopTimer = null;
+    }
+    if (step !== 6) return;
+    previewLoopTimer = setInterval(() => {
+      if (!container.isConnected || step !== 6) {
+        clearInterval(previewLoopTimer);
+        previewLoopTimer = null;
+        return;
+      }
+      container.querySelectorAll(".bpo-card-stage[data-preview-for]").forEach((stage) => {
+        const id = stage.dataset.previewFor;
+        stage.innerHTML = "";
+        void stage.offsetWidth;
+        stage.innerHTML = renderSplashMarkup(id);
+      });
+    }, 2200);
+  }
+
   function render() {
     container.innerHTML = `
       <div class="bpo-shell">
@@ -655,7 +821,7 @@ export function mountOnboarding(container, {
       if (step < TOTAL) {
         step += 1;
         render();
-        if (step === 6 && !scanState.data && !scanState.loading) {
+        if (step === 7 && !scanState.data && !scanState.loading) {
           runAutoScan("Download/Blackpage");
         }
       }
@@ -666,7 +832,7 @@ export function mountOnboarding(container, {
         onToggleTheme();
         const btn = container.querySelector("#bpoThemeBtn");
         if (btn) btn.textContent = getThemeLabel();
-        if (step === 6) render();
+        if (step === 7) render();
       }
     });
 
@@ -745,9 +911,12 @@ export function mountOnboarding(container, {
     });
 
     container.querySelector("#bpoEnterBtn")?.addEventListener("click", () => {
+      if (previewLoopTimer) clearInterval(previewLoopTimer);
       onSavePrefs({ introStyle: selectedStyle, onboardingDone: true });
       onFinish(selectedStyle);
     });
+
+    startPreviewLoop();
   }
 
   render();

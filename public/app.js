@@ -3,7 +3,9 @@ import { createMusicPlayer } from "./tools/music-player.js";
 import { createBgEffects } from "./tools/bg-effects.js";
 import { quranTool } from "./tools/quran.js";
 import { mountAnimeApp } from "./tools/anime.js";
-import { mountOnboarding, mountStoragePermissionGate, renderSplashMarkup } from "./tools/intro.js";
+import { mountOnboarding, mountStoragePermissionGate, renderSplashMarkup, INTRO_STYLES } from "./tools/intro.js";
+import { mountStickerApp } from "./tools/sticker.js";
+import { mountAmFinderApp } from "./tools/amfinder.js";
 
 const API_BASE_KEY = "tools_op_api_base_v1";
 const TT_HISTORY_KEY = "tools_op_tiktok_history_v1";
@@ -11,7 +13,7 @@ const THEME_KEY = "tools_op_theme_v1";
 const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
-const APP_VERSION = "1.6.5";
+const APP_VERSION = "1.6.6";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -322,6 +324,46 @@ let activeStageAnim = null;
 let comicController = null;
 let animeController = null;
 let animeNavTab = "ongoing";
+let stickerController = null;
+let stickerNavTab = "sticker";
+let amFinderController = null;
+let amFinderNavTab = "katalog";
+
+function mountStickerPage(fromPopstate = false) {
+  activePage = "sticker";
+  stickerNavTab = "sticker";
+  pushRoute(activePage, fromPopstate);
+  renderNav();
+  stageEl.classList.remove("stage-split");
+  stickerController = mountStickerApp(stageEl, {
+    API_BASE: getApiBase(),
+    escapeHtml,
+    onRouteChange: (subView) => {
+      stickerNavTab = subView === "download" ? "download" : "sticker";
+      renderNav();
+    },
+    onExit: () => renderToolsPage(false),
+  });
+  playPageEnter();
+}
+
+function mountAmFinderPage(fromPopstate = false) {
+  activePage = "amfinder";
+  amFinderNavTab = "katalog";
+  pushRoute(activePage, fromPopstate);
+  renderNav();
+  stageEl.classList.remove("stage-split");
+  amFinderController = mountAmFinderApp(stageEl, {
+    API_BASE: getApiBase(),
+    escapeHtml,
+    onRouteChange: (subView) => {
+      amFinderNavTab = subView === "live" ? "live" : "katalog";
+      renderNav();
+    },
+    onExit: () => renderToolsPage(false),
+  });
+  playPageEnter();
+}
 
 const navEl = document.getElementById("toolNav");
 const stageEl = document.getElementById("toolStage");
@@ -563,23 +605,31 @@ if (miniPlayerEl) {
   let suppressNextClick = false;
 
   miniPlayerEl.addEventListener("pointerdown", (e) => {
-    if (!miniPlayerEl.classList.contains("is-circle")) return;
+    const isCircle = miniPlayerEl.classList.contains("is-circle");
+    const bannerEl = miniPlayerEl.querySelector(".bp-mini-banner-view");
+    const targetEl = isCircle ? miniPlayerEl : bannerEl;
+    if (!targetEl) return;
     const shell = miniPlayerEl.closest(".app-shell");
     if (!shell) return;
-    const rect = miniPlayerEl.getBoundingClientRect();
+    clearMiniTimers();
+    const rect = targetEl.getBoundingClientRect();
     const shellRect = shell.getBoundingClientRect();
     dragState = {
       pointerId: e.pointerId,
+      isCircle,
       startX: e.clientX,
       startY: e.clientY,
-      origX: rect.left - shellRect.left,
-      origY: rect.top - shellRect.top,
-      maxX: Math.max(0, shellRect.width - rect.width - 8),
-      maxY: Math.max(0, shellRect.height - rect.height - 8),
+      origLeft: parseFloat(miniPlayerEl.style.left) || (rect.left - shellRect.left),
+      origTop: parseFloat(miniPlayerEl.style.top) || (rect.top - shellRect.top),
+      rectLeftOffset: rect.left - shellRect.left - (parseFloat(miniPlayerEl.style.left) || 0),
+      rectTopOffset: rect.top - shellRect.top - (parseFloat(miniPlayerEl.style.top) || 0),
+      targetW: rect.width,
+      targetH: rect.height,
+      shellW: shellRect.width,
+      shellH: shellRect.height,
       moved: false,
     };
     miniPlayerEl.classList.add("is-dragging");
-    miniPlayerEl.setPointerCapture?.(e.pointerId);
   });
 
   miniPlayerEl.addEventListener("pointermove", (e) => {
@@ -590,12 +640,19 @@ if (miniPlayerEl) {
       dragState.moved = true;
     }
     if (!dragState.moved) return;
-    const nextX = Math.max(8, Math.min(dragState.maxX, dragState.origX + dx));
-    const nextY = Math.max(58, Math.min(dragState.maxY, dragState.origY + dy));
-    miniCirclePos = { x: nextX, y: nextY };
+    const minLeft = 8 - dragState.rectLeftOffset;
+    const maxLeft = Math.max(minLeft, dragState.shellW - dragState.targetW - 8 - dragState.rectLeftOffset);
+    const minTop = 58 - dragState.rectTopOffset;
+    const maxTop = Math.max(minTop, dragState.shellH - dragState.targetH - 8 - dragState.rectTopOffset);
+    const nextLeft = Math.max(minLeft, Math.min(maxLeft, dragState.origLeft + dx));
+    const nextTop = Math.max(minTop, Math.min(maxTop, dragState.origTop + dy));
+    miniCirclePos = {
+      x: Math.max(8, Math.min(dragState.shellW - 50, nextLeft + (dragState.isCircle ? 0 : dragState.rectLeftOffset))),
+      y: Math.max(58, Math.min(dragState.shellH - 60, nextTop + (dragState.isCircle ? 0 : dragState.rectTopOffset + 4))),
+    };
     miniPlayerEl.classList.remove("is-idle");
-    miniPlayerEl.style.left = `${nextX}px`;
-    miniPlayerEl.style.top = `${nextY}px`;
+    miniPlayerEl.style.left = `${nextLeft}px`;
+    miniPlayerEl.style.top = `${nextTop}px`;
   });
 
   const endDrag = (e) => {
@@ -606,8 +663,9 @@ if (miniPlayerEl) {
       setTimeout(() => {
         suppressNextClick = false;
       }, 60);
-      scheduleMiniIdleFade();
     }
+    if (dragState.isCircle) scheduleMiniIdleFade();
+    else scheduleMiniCollapse();
     dragState = null;
   };
   miniPlayerEl.addEventListener("pointerup", endDrag);
@@ -631,7 +689,7 @@ if (miniPlayerEl) {
       lastMiniTrackKey = "";
       miniPlayerEl.hidden = true;
       miniPlayerEl.innerHTML = "";
-    } else if (e.target.closest("#miniOpenMusicBtn")) {
+    } else if (e.target.closest("#miniOpenMusicBtn") || e.target.closest(".bp-mini-banner-view")) {
       renderMusicPage();
       scheduleMiniCollapse();
     }
@@ -660,6 +718,7 @@ const isSubPage = (p) =>
 function playPageEnter() {
   if (getPrefs().reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (typeof stageEl.animate !== "function") return;
+  if (prevPage === activePage) return;
 
   activeStageAnim?.cancel();
   const from = prevPage;
@@ -723,6 +782,36 @@ const ANIME_NAV_ICONS = {
 function renderNav() {
   if (activePage !== "home") {
     stageEl.classList.remove("home-stagger", "is-waiting", "is-entering");
+  }
+
+  if (activePage === "amfinder") {
+    navEl.classList.remove("is-anime-nav");
+    navEl.innerHTML = `
+      <button class="nav-btn ${amFinderNavTab === "katalog" ? "active" : ""}" data-amfinder-nav="katalog">
+        ${NAV_ICONS.tools}
+        <span>Katalog</span>
+      </button>
+      <button class="nav-btn ${amFinderNavTab === "live" ? "active" : ""}" data-amfinder-nav="live">
+        ${ANIME_NAV_ICONS.search}
+        <span>Cari Live</span>
+      </button>
+    `;
+    return;
+  }
+
+  if (activePage === "sticker") {
+    navEl.classList.remove("is-anime-nav");
+    navEl.innerHTML = `
+      <button class="nav-btn ${stickerNavTab === "sticker" ? "active" : ""}" data-sticker-nav="sticker">
+        ${NAV_ICONS.tools}
+        <span>Sticker</span>
+      </button>
+      <button class="nav-btn ${stickerNavTab === "download" ? "active" : ""}" data-sticker-nav="download">
+        ${ANIME_NAV_ICONS.downloads}
+        <span>Download</span>
+      </button>
+    `;
+    return;
   }
 
   if (activePage === "anime") {
@@ -976,6 +1065,31 @@ function renderToolsPage(fromPopstate = false) {
       <span class="tag">${TOOLS.filter((t) => !t.disabled).length}/${TOOLS.length} AKTIF</span>
     </div>
 
+    <button type="button" class="bp-amfinder-hero-btn" id="openAmFinderBtn">
+      <div class="bp-amfinder-hero-geo" aria-hidden="true">
+        <span class="geo-r"></span><span class="geo-y"></span><span class="geo-b"></span>
+      </div>
+      <div class="bp-amfinder-hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"></polygon>
+          <polygon points="10 8.5 16 12 10 15.5 10 8.5" fill="currentColor"></polygon>
+        </svg>
+      </div>
+      <div class="bp-amfinder-hero-copy">
+        <div class="bp-amfinder-hero-top">
+          <span class="bp-amfinder-hero-title">AM PRESET FINDER</span>
+          <span class="bp-amfinder-hero-badge"><i class="bp-amfinder-dot"></i>5MB · XML</span>
+        </div>
+        <span class="bp-amfinder-hero-sub">Cari preset Alight Motion otomatis & preview video</span>
+      </div>
+      <span class="bp-amfinder-hero-arrow" aria-hidden="true">→</span>
+    </button>
+
+    <button type="button" class="btn btn-primary" id="openStickerWaBtn" style="width:100%;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;">
+      <span>STICKER WA (SIGSTICK)</span>
+      <span>→</span>
+    </button>
+
     <input
       id="toolSearch"
       class="brutal-input search-input"
@@ -990,6 +1104,8 @@ function renderToolsPage(fromPopstate = false) {
 
   const searchEl = stageEl.querySelector("#toolSearch");
   const listEl = stageEl.querySelector("#toolList");
+  stageEl.querySelector("#openAmFinderBtn")?.addEventListener("click", () => mountAmFinderPage(false));
+  stageEl.querySelector("#openStickerWaBtn")?.addEventListener("click", () => mountStickerPage(false));
   let closeTimer = null;
   let stageHeightAnim = null;
 
@@ -1227,11 +1343,33 @@ function renderGallery(fromPopstate = false) {
           }
         }
       };
+      const applyVideoFrameFallback = () => {
+        if (it.mediaType === "image" || it.mediaType === "audio") return;
+        resolveOfflineMediaSrc(it).then((localVid) => {
+          if (!localVid || !card.isConnected) return;
+          const slot = card.querySelector(".gallery-thumb-wrap, .gallery-thumb-fallback");
+          if (slot) {
+            slot.outerHTML = `<span class="gallery-thumb-wrap"><video class="gallery-thumb" src="${escapeHtml(localVid)}#t=0.5" preload="metadata" muted playsinline></video></span>`;
+          }
+        });
+      };
       if (webLocal) {
         applyThumb(webLocal);
         return;
       }
-      resolveOfflineThumbSrc(apiBase, it).then(applyThumb);
+      resolveOfflineThumbSrc(apiBase, it).then((localThumb) => {
+        if (localThumb) {
+          applyThumb(localThumb);
+        } else {
+          const existingImg = card.querySelector("img.gallery-thumb");
+          if (existingImg) {
+            existingImg.addEventListener("error", applyVideoFrameFallback, { once: true });
+            if (existingImg.complete && existingImg.naturalWidth === 0) applyVideoFrameFallback();
+          } else {
+            applyVideoFrameFallback();
+          }
+        }
+      });
     });
   };
   hydrateOfflineThumbs(listEl);
@@ -1509,7 +1647,8 @@ async function resolveOfflineMediaSrc(item) {
       const res = await fs.getUri({ path, directory: "EXTERNAL_STORAGE" });
       const uri = res?.uri || "";
       if (!uri) continue;
-      return typeof cap.convertFileSrc === "function" ? cap.convertFileSrc(uri) : uri;
+      const converted = typeof cap.convertFileSrc === "function" ? cap.convertFileSrc(uri) : uri;
+      return converted.replace(/#/g, "%23").replace(/\?/g, "%3F");
     } catch { }
   }
   return "";
@@ -1645,16 +1784,26 @@ function renderGalleryDetail(idx, fromPopstate = false) {
       dlBtn.disabled = true;
       dlBtn.textContent = "Menyiapkan...";
       try {
+        const dlFilename = item.filename || `blackpage_${Date.now()}.${item.mediaType === "audio" ? "mp3" : "mp4"}`;
         const res = await downloadMediaFile({
           API_BASE: apiBase,
           remoteUrl: item.mediaUrl,
           mediaType: item.mediaType === "audio" ? "audio" : item.mediaType === "image" ? "image" : "video",
-          filename: item.filename || `blackpage_${Date.now()}.${item.mediaType === "audio" ? "mp3" : "mp4"}`,
+          filename: dlFilename,
           onProgress: (p) => {
             dlBtn.textContent = typeof p.percent === "number" ? `${p.percent}%` : "Mengunduh...";
             feedbackEl.innerHTML = renderProgressHtml({ label: "Mengunduh...", ...p });
           },
         });
+        if (item.thumbnail) {
+          const tName = `thumb_${dlFilename.replace(/\.[^.]+$/, "")}.jpg`;
+          cacheOfflineThumb(apiBase, item.thumbnail, tName);
+          const all = loadGalleryItems();
+          if (all[idx]) {
+            all[idx].thumbFilename = tName;
+            localStorage.setItem(TT_HISTORY_KEY, JSON.stringify(all));
+          }
+        }
         feedbackEl.innerHTML = `<div class="alert alert-info">${res.native ? `Tersimpan di ${escapeHtml(res.path)}!` : "Download dimulai!"
           }</div>`;
       } catch (err) {
@@ -1755,10 +1904,36 @@ function renderSettings(fromPopstate = false) {
   playPageEnter();
 }
 
+const BG_EFFECT_META = [
+  { id: "none", idLabel: "Mati", enLabel: "Off" },
+  { id: "stars", idLabel: "Bintang (Rasi)", enLabel: "Constellation" },
+  { id: "rain", idLabel: "Hujan", enLabel: "Rain" },
+  { id: "snow", idLabel: "Salju", enLabel: "Snow" },
+  { id: "fireflies", idLabel: "Kunang-Kunang", enLabel: "Fireflies" },
+  { id: "sakura", idLabel: "Sakura", enLabel: "Sakura" },
+  { id: "matrix", idLabel: "Matrix", enLabel: "Matrix" },
+  { id: "embers", idLabel: "Bara Api", enLabel: "Embers" },
+  { id: "bubbles", idLabel: "Gelembung", enLabel: "Bubbles" },
+  { id: "confetti", idLabel: "Konfeti", enLabel: "Confetti" },
+  { id: "bokeh", idLabel: "Bokeh", enLabel: "Bokeh" },
+  { id: "grid", idLabel: "Grid Bergerak", enLabel: "Moving Grid" },
+  { id: "waves", idLabel: "Gelombang", enLabel: "Waves" },
+  { id: "aurora", idLabel: "Aurora", enLabel: "Aurora" },
+  { id: "dust", idLabel: "Debu Cahaya", enLabel: "Light Dust" },
+  { id: "meteors", idLabel: "Meteor", enLabel: "Meteors" },
+  { id: "hex", idLabel: "Garis Miring", enLabel: "Diagonal Grid" },
+  { id: "neon", idLabel: "Partikel Neon", enLabel: "Neon Dots" },
+  { id: "petals", idLabel: "Kelopak Merah", enLabel: "Red Petals" },
+  { id: "leaves", idLabel: "Daun Jatuh", enLabel: "Leaves" },
+  { id: "sparks", idLabel: "Percikan", enLabel: "Sparks" },
+  { id: "orbits", idLabel: "Orbit", enLabel: "Orbits" },
+  { id: "scanlines", idLabel: "Scanline", enLabel: "Scanlines" },
+];
+
 function getBgEffectLabel(mode) {
   const isEn = getLang() === "en";
-  if (mode === "stars") return isEn ? "Constellation Stars" : "Bintang (Rasi)";
-  if (mode === "rain") return isEn ? "Rain" : "Hujan";
+  const found = BG_EFFECT_META.find((m) => m.id === mode);
+  if (found) return isEn ? found.enLabel : found.idLabel;
   return isEn ? "Off" : "Mati";
 }
 
@@ -1793,12 +1968,20 @@ function renderTampilanSettings() {
 
     <div class="setting-group">
       <div class="field-label">${isEn ? "BACKGROUND &amp; MOTION" : "LATAR &amp; ANIMASI"}</div>
-      <button type="button" class="toggle-row" id="openBgEffectPageBtn">
+      <button type="button" class="toggle-row bp-special-setting-btn" id="openBgEffectPageBtn">
         <div class="toggle-text">
           <div class="theme-option-title">${isEn ? "Animated Background" : "Latar Belakang Bergerak"}</div>
           <div class="theme-option-sub">${isEn ? "Active" : "Aktif"}: <strong>${escapeHtml(getBgEffectLabel(prefs.bgEffect))}</strong></div>
         </div>
-        <span class="tool-arrow" aria-hidden="true">→</span>
+        <span class="bp-special-badge">${BG_EFFECT_META.length - 1} EFEK →</span>
+      </button>
+
+      <button type="button" class="toggle-row bp-special-setting-btn is-blue" id="openIntroStyleBtn">
+        <div class="toggle-text">
+          <div class="theme-option-title">${isEn ? "App Entrance Animation" : "Animasi Masuk Aplikasi"}</div>
+          <div class="theme-option-sub">${isEn ? "Active" : "Aktif"}: <strong>${escapeHtml((INTRO_STYLES.find((s) => s.id === prefs.introStyle) || INTRO_STYLES[0]).name)}</strong></div>
+        </div>
+        <span class="bp-special-badge">${INTRO_STYLES.length} STYLE →</span>
       </button>
 
       <button type="button" class="toggle-row" id="reduceMotionBtn" role="switch" aria-checked="${prefs.reduceMotion ? "true" : "false"}">
@@ -1829,11 +2012,8 @@ function renderBgEffectSettings(fromPopstate = false) {
   const current = prefs.bgEffect || "none";
   const brightness = Number(prefs.bgBrightness) || 100;
   const speed = Number(prefs.bgSpeed) || 100;
-  const options = [
-    { id: "none", title: isEn ? "Off" : "Mati" },
-    { id: "stars", title: isEn ? "Constellation Stars" : "Bintang" },
-    { id: "rain", title: isEn ? "Rain" : "Hujan" },
-  ];
+  const options = BG_EFFECT_META.map((m) => ({ id: m.id, title: isEn ? m.enLabel : m.idLabel }));
+  const defaultBgIcon = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="6" cy="7" r="1.5" fill="currentColor"/><circle cx="18" cy="16" r="1.5" fill="currentColor"/></svg>`;
 
   const isDisabled = current === "none";
 
@@ -1854,7 +2034,7 @@ function renderBgEffectSettings(fromPopstate = false) {
       .map(
         (o, idx) => `
           <button type="button" class="bp-bg-bento-card ${current === o.id ? "active" : ""}" style="--i:${idx}" data-set-bg="${o.id}">
-            <span class="bp-bg-bento-icon">${BG_EFFECT_ICONS[o.id]}</span>
+            <span class="bp-bg-bento-icon">${BG_EFFECT_ICONS[o.id] || defaultBgIcon}</span>
             <strong class="bp-bg-bento-title">${escapeHtml(o.title)}</strong>
             <span class="tag">${current === o.id ? (isEn ? "ACTIVE" : "AKTIF") : (isEn ? "SELECT" : "PILIH")}</span>
           </button>
@@ -2384,6 +2564,106 @@ function renderSettingDetail(sectionId, fromPopstate = false) {
   const openBgBtn = stageEl.querySelector("#openBgEffectPageBtn");
   if (openBgBtn) {
     openBgBtn.addEventListener("click", () => renderBgEffectSettings());
+  }
+
+  const openIntroStyleBtn = stageEl.querySelector("#openIntroStyleBtn");
+  if (openIntroStyleBtn) {
+    openIntroStyleBtn.addEventListener("click", () => {
+      if (document.querySelector("#bpIntroStyleModal")) return;
+      const isEn = getLang() === "en";
+      let draftStyle = getPrefs().introStyle || "bauhaus";
+      const host = document.querySelector(".app-shell") || document.body;
+      const el = document.createElement("div");
+      el.id = "bpIntroStyleModal";
+      el.className = "bp-modal-backdrop";
+      let modalLoopTimer = null;
+
+      const closeModal = () => {
+        if (modalLoopTimer) clearInterval(modalLoopTimer);
+        el.remove();
+      };
+
+      const startModalPreviewLoop = () => {
+        if (modalLoopTimer) clearInterval(modalLoopTimer);
+        modalLoopTimer = setInterval(() => {
+          if (!el.isConnected) {
+            clearInterval(modalLoopTimer);
+            return;
+          }
+          el.querySelectorAll(".bp-intro-opt-stage[data-modal-preview]").forEach((stage) => {
+            const id = stage.dataset.modalPreview;
+            stage.innerHTML = "";
+            void stage.offsetWidth;
+            stage.innerHTML = renderSplashMarkup(id);
+          });
+        }, 2300);
+      };
+
+      const renderIntroModal = () => {
+        el.innerHTML = `
+          <div class="bp-modal-card bp-sp-modal-card">
+            <div class="bp-modal-head">
+              <span class="tag">${isEn ? "ENTRANCE ANIMATION (12)" : "ANIMASI MASUK (12 GAYA)"}</span>
+              <button type="button" class="btn btn-sm" id="introModalCloseBtn">✕</button>
+            </div>
+            <div class="bp-intro-grid-12">
+              ${INTRO_STYLES.map((st) => `
+                <button type="button" class="bp-intro-opt-12 ${draftStyle === st.id ? "is-active" : ""}" data-pick-intro="${st.id}">
+                  <div class="bp-intro-opt-stage" data-modal-preview="${st.id}">${renderSplashMarkup(st.id)}</div>
+                  <span>${st.num}</span>
+                  <strong>${escapeHtml(st.name)}</strong>
+                </button>
+              `).join("")}
+            </div>
+            <div class="bp-modal-actions" style="margin-top:10px;">
+              <button type="button" class="btn" id="introModalCancelBtn">${isEn ? "Cancel" : "Batal"}</button>
+              <button type="button" class="btn btn-primary" id="introModalApplyBtn">${isEn ? "Apply" : "Terapkan"}</button>
+            </div>
+          </div>
+        `;
+        el.querySelector("#introModalCloseBtn")?.addEventListener("click", closeModal);
+        el.querySelector("#introModalCancelBtn")?.addEventListener("click", closeModal);
+        el.querySelectorAll("[data-pick-intro]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            draftStyle = btn.dataset.pickIntro;
+            renderIntroModal();
+          });
+        });
+        el.querySelector("#introModalApplyBtn")?.addEventListener("click", () => {
+          if (modalLoopTimer) clearInterval(modalLoopTimer);
+          const p = getPrefs();
+          p.introStyle = draftStyle;
+          savePrefs(p);
+          renderSettingDetail("tampilan", true);
+          el.innerHTML = `
+            <div class="bp-modal-card">
+              <div class="bp-modal-head">
+                <span class="tag">${isEn ? "RESTART REQUIRED" : "RESTART APLIKASI"}</span>
+              </div>
+              <h3 class="bp-modal-title">${isEn ? "Apply new entrance animation?" : "Terapkan animasi masuk baru?"}</h3>
+              <p class="bp-modal-desc">${isEn ? "Restart/exit the app now to see your selected entrance animation." : "Keluar dan buka ulang aplikasi sekarang agar animasi masuk yang baru langsung aktif."}</p>
+              <div class="bp-modal-actions">
+                <button type="button" class="btn" id="introRestartLaterBtn">${isEn ? "Restart Later" : "Restart Nanti"}</button>
+                <button type="button" class="btn btn-primary" id="introRestartNowBtn">${isEn ? "Restart Now" : "Restart Sekarang"}</button>
+              </div>
+            </div>
+          `;
+          el.querySelector("#introRestartLaterBtn")?.addEventListener("click", closeModal);
+          el.querySelector("#introRestartNowBtn")?.addEventListener("click", () => {
+            const capApp = window.Capacitor?.Plugins?.App;
+            if (window.Capacitor?.isNativePlatform?.() && capApp?.exitApp) {
+              capApp.exitApp();
+            } else {
+              window.location.reload();
+            }
+          });
+        });
+        startModalPreviewLoop();
+      };
+
+      host.appendChild(el);
+      renderIntroModal();
+    });
   }
 
   const reduceMotionBtn = stageEl.querySelector("#reduceMotionBtn");
@@ -3230,6 +3510,8 @@ function navigate(page, fromPopstate = false) {
   document.querySelectorAll(".comic-float-back, .comic-as-float, .comic-top-float-back").forEach((n) => n.remove());
   if (page !== "comic") comicController = null;
   if (page !== "anime") animeController = null;
+  if (page !== "sticker") stickerController = null;
+  if (page !== "amfinder") amFinderController = null;
   const ws = stageEl.closest(".workspace");
   if (ws && ws.scrollTop > 0) {
     const reduce = getPrefs().reduceMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3242,6 +3524,8 @@ function navigate(page, fromPopstate = false) {
   else if (page === "settings") renderSettings(fromPopstate);
   else if (page === "comic") mountComicPage(fromPopstate);
   else if (page === "anime") mountAnimePage(fromPopstate);
+  else if (page === "sticker") mountStickerPage(fromPopstate);
+  else if (page === "amfinder") mountAmFinderPage(fromPopstate);
   else if (page.startsWith("tool:")) mountTool(page.slice(5), "", fromPopstate);
   else if (page.startsWith("gallery:")) renderGalleryDetail(Number(page.slice(8)), fromPopstate);
   else if (page === "settings:tampilan:bg") renderBgEffectSettings(fromPopstate);
@@ -3476,15 +3760,25 @@ function openGalleryFullscreen(idx) {
       dlBtn.disabled = true;
       dlBtn.textContent = "...";
       try {
+        const dlFilename = item.filename || `blackpage_${Date.now()}.${isImage ? "jpg" : "mp4"}`;
         const res = await downloadMediaFile({
           API_BASE: apiBase,
           remoteUrl: item.mediaUrl,
           mediaType: isImage ? "image" : "video",
-          filename: item.filename || `blackpage_${Date.now()}.${isImage ? "jpg" : "mp4"}`,
+          filename: dlFilename,
           onProgress: (p) => {
             if (typeof p.percent === "number") dlBtn.textContent = `${p.percent}%`;
           },
         });
+        if (item.thumbnail) {
+          const tName = `thumb_${dlFilename.replace(/\.[^.]+$/, "")}.jpg`;
+          cacheOfflineThumb(apiBase, item.thumbnail, tName);
+          const all = loadGalleryItems();
+          if (all[origIdx]) {
+            all[origIdx].thumbFilename = tName;
+            localStorage.setItem(TT_HISTORY_KEY, JSON.stringify(all));
+          }
+        }
         if (feedbackEl) {
           feedbackEl.innerHTML = `<div class="alert alert-info">${res.native ? `Tersimpan di ${escapeHtml(res.path)}!` : "Download dimulai!"}</div>`;
         }
@@ -3545,6 +3839,16 @@ window.Capacitor?.Plugins?.App?.addListener?.("backButton", () => {
 });
 
 navEl.addEventListener("click", (e) => {
+  const amfBtn = e.target.closest("[data-amfinder-nav]");
+  if (amfBtn && amFinderController) {
+    amFinderController.switchNav(amfBtn.dataset.amfinderNav);
+    return;
+  }
+  const stickerBtn = e.target.closest("[data-sticker-nav]");
+  if (stickerBtn && stickerController) {
+    stickerController.switchNav(stickerBtn.dataset.stickerNav);
+    return;
+  }
   const animeBtn = e.target.closest("[data-anime-nav]");
   if (animeBtn && animeController) {
     animeController.switchNav(animeBtn.dataset.animeNav);

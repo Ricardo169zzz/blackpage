@@ -77,7 +77,10 @@ export async function resolveOfflineThumbSrc(API_BASE, item) {
         await fs.stat({ path, directory: dir });
         const res = await fs.getUri({ path, directory: dir });
         const uri = res?.uri || "";
-        if (uri) return typeof cap.convertFileSrc === "function" ? cap.convertFileSrc(uri) : uri;
+        if (uri) {
+          const converted = typeof cap.convertFileSrc === "function" ? cap.convertFileSrc(uri) : uri;
+          return converted.replace(/#/g, "%23").replace(/\?/g, "%3F");
+        }
       } catch {}
     }
   }
