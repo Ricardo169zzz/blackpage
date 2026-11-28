@@ -1,7 +1,7 @@
 {
-  "version": "1.6.8.2",
+  "version": "1.6.8.3",
   "notes": [
     "Tombol Sticker WA di halaman Tools diperbarui dengan desain Bauhaus lipatan stiker khas biru-kuning",
-    "Perbaikan CORS agar unduhan pembaruan ringan (OTA) berjalan lancar di APK Android"
+    "Perbaikan daftar file OTA agar tidak mengikutsertakan file .map yang 404 di Vercel"
   ]
 }
