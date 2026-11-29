@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.8";
-const UI_VERSION = "1.6.8.5";
+const UI_VERSION = "1.6.8.6";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -4102,7 +4102,9 @@ function showOtaUpdateModal(manifest) {
           { cache: "no-store" }
         );
         if (!resp.ok) throw new Error(`Gagal unduh ${f.path}`);
-        const b64 = await blobToBase64(await resp.blob());
+        const blob = await resp.blob();
+        if (!blob || blob.size === 0) throw new Error(`File kosong: ${f.path}`);
+        const b64 = await blobToBase64(blob);
         await fsPlugin.writeFile({
           path: `ota-web/${f.path}`,
           data: b64,
@@ -4169,6 +4171,9 @@ statusEl?.addEventListener("click", () => checkHealth());
 
 history.replaceState({ page: "home" }, "");
 renderHome(true);
+try {
+  window.BlackpageNative?.markOtaBootOk?.();
+} catch { }
 checkHealth();
 
 const bpIntroEl = document.getElementById("bpIntro");

@@ -1,8 +1,8 @@
 {
-  "version": "1.6.8.5",
+  "version": "1.6.8.6",
   "notes": [
-    "Perbaikan tombol AM Finder tidak terlihat di mode terang",
-    "Tambah ikon unik untuk semua 23 efek latar belakang bergerak"
+    "AM Finder & teks hero terlihat di mode terang (fix var --paper tidak terdefinisi)",
+    "Validasi file OTA & konfirmasi boot otomatis agar tidak stuck di layar putih"
   ],
   "files": [
     {

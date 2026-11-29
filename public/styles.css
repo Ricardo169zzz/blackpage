@@ -7015,7 +7015,7 @@ body.bp-has-fs-video .tool-nav {
   align-items: center;
   gap: 12px;
   background: var(--ink);
-  color: var(--paper);
+  color: #faf7f0;
   border: 2.5px solid var(--ink);
   box-shadow: 4px 4px 0 var(--accent), 6px 6px 0 var(--ink);
   text-align: left;
