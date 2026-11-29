@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.11";
-const UI_VERSION = "1.6.12";
+const UI_VERSION = "1.6.13";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -4198,10 +4198,10 @@ window.Capacitor?.Plugins?.Network?.addListener?.("networkStatusChange", (st) =>
 statusEl?.addEventListener("click", () => checkHealth());
 
 history.replaceState({ page: "home" }, "");
-renderHome(true);
 try {
   window.BlackpageNative?.markOtaBootOk?.();
 } catch { }
+renderHome(true);
 checkHealth();
 
 const bpIntroEl = document.getElementById("bpIntro");

@@ -1,7 +1,7 @@
 {
-  "version": "1.6.12",
+  "version": "1.6.13",
   "notes": [
-    "Tampilan tombol UMUM di Pengaturan lebih rapi & support dark mode"
+    "Fix OTA loop: markOtaBootOk dipanggil lebih awal sebelum renderHome"
   ],
   "files": [
     {
