@@ -1,9 +1,7 @@
 {
-  "version": "1.6.10",
+  "version": "1.6.11",
   "notes": [
-    "Fix Cari Lagu di tab Music (APK bypass via CapacitorHttp langsung dari HP)",
-    "Fix Spotify link share HP (/intl-id/ & spotify.link)",
-    "Fix Instagram & Spotify Playlist scraper"
+    "Fix Brat Sticker: ganti API ke axai.my.id"
   ],
   "files": [
     {
