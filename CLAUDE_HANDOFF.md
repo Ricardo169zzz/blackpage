@@ -1,7 +1,7 @@
 # Blackpage — Panduan Handoff & Cara Kerja (Untuk Agent / Model Berikutnya)
 
-> **Versi terkini:** `v1.6.9` | **Repo:** https://github.com/Ricardo169zzz/blackpage | **Web:** https://blackpage-eta.vercel.app  
-> **Terakhir diperbarui:** 2026-11-29 (sesi Antigravity)
+> **Versi APK:** `1.6.16` | **Versi OTA:** `1.6.18` | **Repo:** https://github.com/Ricardo169zzz/blackpage | **Web:** https://blackpage-eta.vercel.app  
+> **Terakhir diperbarui:** 2026-11-30 (sesi OTA fix 1.6.18)
 
 Dokumen ini merangkum aturan kerja, arsitektur terbaru, bug yang sudah diselesaikan, dan status repositori agar kolaborasi tetap konsisten tanpa perlu mengulang dari awal.
 
@@ -63,25 +63,30 @@ e:\TOOLS OP\
 
 ## 3. Versioning & OTA
 
+> **WAJIB BACA `OTA_RULES.md`** sebelum menyentuh OTA. Dokumen itu adalah
+> sumber kebenaran; ringkasan di bawah hanya pengingat.
+
 ### Dua jenis update:
 
 | Jenis | Kapan | Yang diubah | Cara deploy |
 |-------|-------|-------------|-------------|
-| **OTA ringan** | Bug fix UI/JS, fitur kecil | `UI_VERSION`, `public/ota.json` | Push ke `main`, tanpa tag |
+| **OTA ringan** | Bug fix UI/JS, fitur kecil | `UI_VERSION`, `public/ota.json`, `?v=N` di `index.html` | Push ke `main`, tanpa tag |
 | **APK baru** | Breaking change, perubahan Capacitor/Android | `APP_VERSION`, `UI_VERSION`, `version` di `package.json`, + tag | `git push origin main vX.Y.Z` |
 
 ### OTA Flow (di APK):
 1. App startup → fetch `manifest.version` dari `/api/ota/manifest`
 2. Jika `manifest.version !== UI_VERSION` → tampilkan pop-up OTA Bauhaus (ID/EN, light/dark)
-3. Download file via `/api/ota/file?f=...` (33 file, disimpan ke `ota-web/` via Capacitor Filesystem)
-4. Validasi: `index.html` + `app.js` harus ada & size > 0
-5. `nativeBridge.applyOtaPath()` → `setServerBasePath("ota-web")` → `clearCache(true)` → reload
-6. **Boot watchdog**: `markOtaBootOk()` WAJIB dipanggil dalam 3 detik setelah startup. Jika tidak → `deleteRecursive("ota-web")` → rollback ke bundled web.
+3. Client 1.6.18+ download dari **static asset** `${API_BASE}/${path}?ota=${version}`. Client lama (<= 1.6.16) memakai `/api/ota/file?path=...`, yang di Vercel **redirect 302 ke static asset**. Jangan sajikan `.js` OTA langsung dari Vercel Function — `@vercel/node` men-transpile-nya jadi CommonJS dan merusak WebView.
+4. Semua file ditulis ke `ota-web/` via Capacitor Filesystem; validasi minimal `index.html` + `app.js` ada & size > 0
+5. `nativeBridge.applyOtaPath()` → `clearCache(true)` → `setServerBasePath("ota-web")` → reload
+6. **Boot watchdog**: `markOtaBootOk()` WAJIB dipanggil **inline di awal `<body>`** `public/index.html` dan lagi di akhir `public/app.js`. Timeout di APK 1.6.16 adalah **8 detik**. Jika tidak → `deleteRecursive("ota-web")` → rollback ke bundled web.
 
 ### Cara bump versi OTA:
-1. Edit `UI_VERSION` di `public/app.js` (misal `"1.6.10"`)
-2. Jalankan `node scripts/gen-ota.js` atau update manual `public/ota.json` (version, files list, changelog)
-3. Push ke `main` — **jangan buat tag baru**
+1. Edit `UI_VERSION` di `public/app.js` (misal `"1.6.19"`)
+2. Update manual `public/ota.json` (`version`, `notes`; array `files` hanya informasi — server walk `public/`)
+3. Naikkan `?v=N` di `public/index.html`
+4. `node --check public/app.js`; `npm test`; commit; push ke `main` — **jangan buat tag baru**
+5. Verifikasi live: manifest versi baru, `/api/ota/file?path=app.js` → 302 → static, dan baris pertama `app.js` harus `import` (bukan `"use strict"`)
 
 ### Cara bump APK baru:
 1. Edit `APP_VERSION` = `UI_VERSION` = `"X.Y.Z"` di `public/app.js`

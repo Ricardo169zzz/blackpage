@@ -1,5 +1,9 @@
 # Blackpage — Catatan Progres Sesi Terkini
 
+> **Catatan:** Dokumen ini bersifat historis (v1.6.0 → v1.6.9). Untuk aturan
+> OTA terkini, baca **`OTA_RULES.md`**. Status terbaru: APK `1.6.16`,
+> OTA `1.6.18` (2026-11-30).
+
 > **Versi saat ini:** `v1.6.9` | **Terakhir diperbarui:** 2026-11-29
 
 Dokumen ini mencatat progres sesi terkini (v1.6.0 → v1.6.9). Untuk histori lengkap v1.0.0 → v1.5.1, lihat CHANGELOG.md.
