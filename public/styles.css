@@ -7052,7 +7052,7 @@ body.bp-has-fs-video .tool-nav {
   place-items: center;
   background: #f2b705;
   color: #141414;
-  border: 2px solid var(--paper);
+  border: 2px solid #141414;
   flex-shrink: 0;
 }
 [data-theme="dark"] .bp-amfinder-hero-icon {
