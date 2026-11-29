@@ -1,7 +1,7 @@
 {
-  "version": "1.6.11",
+  "version": "1.6.12",
   "notes": [
-    "Fix Brat Sticker: ganti API ke axai.my.id"
+    "Tampilan tombol UMUM di Pengaturan lebih rapi & support dark mode"
   ],
   "files": [
     {
