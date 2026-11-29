@@ -13,8 +13,9 @@ const THEME_KEY = "tools_op_theme_v1";
 const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
+const ANNOUNCEMENT_SEEN_KEY = "tools_op_seen_announcement_v1";
 const APP_VERSION = "1.6.9";
-const UI_VERSION = "1.6.9";
+const UI_VERSION = "1.6.10";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -3849,7 +3850,7 @@ function openGalleryFullscreen(idx) {
 }
 
 window.Capacitor?.Plugins?.App?.addListener?.("backButton", () => {
-  const modal = document.querySelector("#bpOtaModal, #bpStickerLightbox, #comicAsTipModal, #pinLightbox, #bpLangModal, #bpMusicExitModal, #bpMusicRenameModal, #bpSpotifyModal, #bpUpdateModal, #bpDownloadLocModal, #bpMaxRetryModal, #bpAboutInfoModal, #bpGalleryFullscreen");
+  const modal = document.querySelector("#bpAnnouncementModal, #bpOtaModal, #bpStickerLightbox, #comicAsTipModal, #pinLightbox, #bpLangModal, #bpMusicExitModal, #bpMusicRenameModal, #bpSpotifyModal, #bpUpdateModal, #bpDownloadLocModal, #bpMaxRetryModal, #bpAboutInfoModal, #bpGalleryFullscreen");
   if (modal) {
     modal.remove();
     return;
@@ -4150,6 +4151,77 @@ function showOtaUpdateModal(manifest) {
   });
 }
 
+let announcementCheckedForSession = false;
+
+function showAnnouncementModal(data) {
+  if (document.getElementById("bpAnnouncementModal")) return;
+  const modal = document.createElement("div");
+  modal.id = "bpAnnouncementModal";
+  modal.className = "bp-modal-backdrop";
+  const badgeText = String(data.badge || "INFO").trim() || "INFO";
+  const titleText = String(data.title || "PENGUMUMAN").trim() || "PENGUMUMAN";
+  const msgText = String(data.message || "").trim();
+  const btnText = String(data.buttonText || "OKE, MENGERTI").trim() || "OKE, MENGERTI";
+  const rawLink = String(data.linkUrl || "").trim();
+  const hasLink = /^https?:\/\//i.test(rawLink);
+  const linkLabel = String(data.linkText || "BUKA LINK").trim() || "BUKA LINK";
+
+  modal.innerHTML = `
+    <div class="bp-modal-card bp-ota-modal bp-announce-modal" role="dialog" aria-modal="true">
+      <div class="bp-ota-geo" aria-hidden="true">
+        <span class="geo-r"></span><span class="geo-y"></span><span class="geo-b"></span>
+      </div>
+      <div class="bp-ota-top">
+        <div class="bp-ota-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+        </div>
+        <div class="bp-ota-head-copy">
+          <h3>${escapeHtml(titleText)}</h3>
+          <span class="bp-ota-ver-pill">${escapeHtml(badgeText)}</span>
+        </div>
+      </div>
+      <div class="bp-ota-notes-box">
+        <p class="bp-announce-msg">${escapeHtml(msgText)}</p>
+      </div>
+      <div class="bp-ota-actions">
+        ${hasLink ? `<a class="btn" id="bpAnnounceLinkBtn" href="${escapeHtml(rawLink)}" target="_blank" rel="noopener noreferrer">${escapeHtml(linkLabel)}</a>` : ""}
+        <button type="button" class="btn btn-primary" id="bpAnnounceCloseBtn">${escapeHtml(btnText)}</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const markSeenAndClose = () => {
+    try {
+      localStorage.setItem(ANNOUNCEMENT_SEEN_KEY, String(data.id));
+    } catch { }
+    modal.remove();
+  };
+
+  modal.querySelector("#bpAnnounceCloseBtn")?.addEventListener("click", markSeenAndClose);
+  modal.querySelector("#bpAnnounceLinkBtn")?.addEventListener("click", () => {
+    try { localStorage.setItem(ANNOUNCEMENT_SEEN_KEY, String(data.id)); } catch { }
+  });
+}
+
+async function checkAnnouncement() {
+  if (announcementCheckedForSession) return;
+  if (!localStorage.getItem(ONBOARDED_KEY)) return;
+  announcementCheckedForSession = true;
+  const res = await fetch(`${getApiBase()}/announcement.json?t=${Date.now()}`, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!res.ok) return;
+  const data = await res.json();
+  if (!data?.active || !data?.id || !String(data.message || "").trim()) return;
+  if (localStorage.getItem(ANNOUNCEMENT_SEEN_KEY) === String(data.id)) return;
+  showAnnouncementModal(data);
+}
+
 async function checkOtaUpdate() {
   if (otaPromptShownForSession) return;
   if (!localStorage.getItem(ONBOARDED_KEY)) return;
@@ -4177,6 +4249,7 @@ async function checkHealth() {
     statusEl.classList.remove("offline");
     const hasUpdate = getPrefs().autoUpdate && info.version && info.version !== APP_VERSION;
     statusEl.lastElementChild.textContent = hasUpdate ? `UPDATE ${info.version}` : "ONLINE";
+    checkAnnouncement().catch(() => { });
     if (getPrefs().autoUpdate) {
       checkAppUpdate().catch(() => { });
       checkOtaUpdate().catch(() => { });
