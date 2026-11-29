@@ -638,6 +638,80 @@ export function createMusicPlayer({
       if (e.target === el) close();
     });
 
+    async function searchMusicDirectNative(q) {
+      const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
+      if (!capHttp?.post || !capHttp?.get) return null;
+
+      let meta = null;
+      try {
+        const itRes = await capHttp.get({
+          url: `https://itunes.apple.com/search?${new URLSearchParams({ term: q, entity: "song", limit: "1", country: "ID" }).toString()}`,
+        });
+        const itJson = typeof itRes?.data === "string" ? JSON.parse(itRes.data) : itRes?.data;
+        meta = itJson?.results?.[0] || null;
+      } catch { }
+
+      const refinedQ = meta?.trackName && meta?.artistName ? `${meta.trackName} ${meta.artistName}` : q;
+      const ytSearchRes = await capHttp.post({
+        url: "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
+        headers: { "Content-Type": "application/json" },
+        data: {
+          context: { client: { clientName: "WEB", clientVersion: "2.20241126.01.00", hl: "id", gl: "ID" } },
+          query: `${refinedQ} audio`,
+        },
+      });
+      const ytText = typeof ytSearchRes?.data === "string" ? ytSearchRes.data : JSON.stringify(ytSearchRes?.data || "");
+      const idMatch = ytText.match(/"videoId":"([A-Za-z0-9_-]{11})"/);
+      if (!idMatch?.[1]) return null;
+
+      const convHeaders = {
+        Origin: "https://media.ytmp3.gg",
+        Referer: "https://media.ytmp3.gg/",
+        "Content-Type": "application/json",
+      };
+      const initRes = await capHttp.post({
+        url: "https://hub.convert1s.com/api/download",
+        headers: convHeaders,
+        data: {
+          url: `https://www.youtube.com/watch?v=${idMatch[1]}`,
+          os: "macos",
+          output: { type: "audio", format: "mp3", quality: "" },
+          audio: { bitrate: "128k" },
+        },
+      });
+      const conv = typeof initRes?.data === "string" ? JSON.parse(initRes.data) : initRes?.data;
+      if (!conv?.statusUrl) return null;
+
+      let downloadUrl = null;
+      let duration = null;
+      if (conv.duration) {
+        duration = `${String(Math.floor(conv.duration / 60)).padStart(2, "0")}:${String(conv.duration % 60).padStart(2, "0")}`;
+      }
+      for (let i = 0; i < 16; i++) {
+        await new Promise((r) => setTimeout(r, 1400));
+        try {
+          const pollRes = await capHttp.get({ url: conv.statusUrl, headers: convHeaders });
+          const poll = typeof pollRes?.data === "string" ? JSON.parse(pollRes.data) : pollRes?.data;
+          if (poll?.status === "completed" && poll?.downloadUrl) {
+            downloadUrl = poll.downloadUrl;
+            break;
+          }
+          if (poll?.status === "error" || poll?.status === "failed") break;
+        } catch { }
+      }
+      if (!downloadUrl) return null;
+
+      return {
+        status: "success",
+        title: meta?.trackName || conv.title || q,
+        artist: meta?.artistName || "Music",
+        album: meta?.collectionName || null,
+        duration,
+        cover: meta?.artworkUrl100 ? String(meta.artworkUrl100).replace("100x100", "600x600") : `https://i.ytimg.com/vi/${idMatch[1]}/hqdefault.jpg`,
+        mp3Url: downloadUrl,
+      };
+    }
+
     async function runSearch(query) {
       const q = String(query || "").trim();
       if (!q) return;
@@ -657,14 +731,22 @@ export function createMusicPlayer({
         </div>
       `;
       try {
-        const res = await fetch(`${getApiBase()}/api/spotify`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ q }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data?.mp3Url) {
-          throw new Error(data?.message || "Lagu tidak ditemukan");
+        let data = null;
+        try {
+          const res = await fetch(`${getApiBase()}/api/spotify`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ q }),
+          });
+          const json = await res.json();
+          if (res.ok && json?.mp3Url) data = json;
+        } catch { }
+
+        if (!data) {
+          data = await searchMusicDirectNative(q);
+        }
+        if (!data?.mp3Url) {
+          throw new Error("Lagu tidak ditemukan");
         }
         const trackEntry = {
           url: data.spotifyUrl || data.mp3Url,

@@ -1,9 +1,9 @@
 {
-  "version": "1.6.9",
+  "version": "1.6.10",
   "notes": [
-    "Rilis v1.6.9: OTA anti layar putih (boot watchdog & rollback otomatis)",
-    "Pop-up Pembaruan Ringan Bauhaus (support Mode Terang/Gelap & ID/EN)",
-    "Fix AM Finder di mode terang, tombol Sticker WA baru, & ikon 23 efek latar bergerak"
+    "Fix Cari Lagu di tab Music (APK bypass via CapacitorHttp langsung dari HP)",
+    "Fix Spotify link share HP (/intl-id/ & spotify.link)",
+    "Fix Instagram & Spotify Playlist scraper"
   ],
   "files": [
     {
