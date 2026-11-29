@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.11";
-const UI_VERSION = "1.6.13";
+const UI_VERSION = "1.6.14";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -4139,6 +4139,7 @@ function showOtaUpdateModal(manifest) {
       }
       progText.textContent = isEn ? "Applying update..." : "Menerapkan pembaruan...";
       if (progPct) progPct.textContent = "100%";
+      localStorage.setItem("bp_ota_applied", manifest.version);
       setTimeout(() => {
         nativeBridge.applyOtaPath(nativeBridge.getOtaDir());
       }, 150);
@@ -4160,7 +4161,11 @@ async function checkOtaUpdate() {
   if (!res.ok) return;
   const manifest = await res.json();
   if (!manifest?.ok || !manifest.version) return;
-  if (manifest.version === UI_VERSION) return;
+  if (manifest.version === UI_VERSION) {
+    localStorage.removeItem("bp_ota_applied");
+    return;
+  }
+  if (localStorage.getItem("bp_ota_applied") === manifest.version) return;
   otaPromptShownForSession = true;
   showOtaUpdateModal(manifest);
 }
