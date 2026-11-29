@@ -60,7 +60,7 @@ export const bratTool = {
     function generate(text, attempt = 0) {
       currentText = text;
       const cacheBust = attempt > 0 ? `&_r=${Date.now()}` : "";
-      currentUrl = `https://api.nexadev.my.id/api/canvas/brat/?text=${encodeURIComponent(text)}${cacheBust}`;
+      currentUrl = `https://api.axai.my.id/api/sticker/brat?teks=${encodeURIComponent(text)}&tema=putih&apikey=AxAPI${cacheBust}`;
       const previewSrc = makeProxyUrl(API_BASE, currentUrl);
 
       submitBtn.disabled = true;
