@@ -1,8 +1,9 @@
 {
-  "version": "1.6.8.7",
+  "version": "1.6.9",
   "notes": [
-    "Tampilan pop-up Pembaruan Ringan diperbarui (Bauhaus, support Mode Terang/Gelap & ID/EN)",
-    "Perkuat OTA watchdog & verifikasi file sebelum restart agar anti layar putih"
+    "Rilis v1.6.9: OTA anti layar putih (boot watchdog & rollback otomatis)",
+    "Pop-up Pembaruan Ringan Bauhaus (support Mode Terang/Gelap & ID/EN)",
+    "Fix AM Finder di mode terang, tombol Sticker WA baru, & ikon 23 efek latar bergerak"
   ],
   "files": [
     {
