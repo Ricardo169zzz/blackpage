@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.14";
-const UI_VERSION = "1.6.14";
+const UI_VERSION = "1.6.15";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -2400,9 +2400,12 @@ function renderUmumSettings() {
             <div class="theme-option-title">${escapeHtml(item.title)}</div>
             <div class="theme-option-sub">${escapeHtml(item.sub)}</div>
           </div>
-          <span class="toggle-switch ${prefs[item.key] ? "on" : ""}">
-            <span class="toggle-knob"></span>
-          </span>
+          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+            <span style="font-size:0.68rem;font-weight:700;letter-spacing:0.06em;opacity:${prefs[item.key] ? "1" : "0.35"};color:${prefs[item.key] ? "var(--accent)" : "var(--ink)"};">${prefs[item.key] ? "ON" : "OFF"}</span>
+            <span class="toggle-switch ${prefs[item.key] ? "on" : ""}">
+              <span class="toggle-knob"></span>
+            </span>
+          </div>
         </button>
       `
       )

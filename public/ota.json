@@ -1,7 +1,7 @@
 {
-  "version": "1.6.14",
+  "version": "1.6.15",
   "notes": [
-    "Fix OTA loop permanen: track versi applied di localStorage, popup tidak muncul lagi setelah update"
+    "Tambah label ON/OFF di toggle Pengaturan UMUM"
   ],
   "files": [
     {
