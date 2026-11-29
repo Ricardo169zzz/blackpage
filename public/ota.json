@@ -1,7 +1,7 @@
 {
-  "version": "1.6.16",
+  "version": "1.6.17",
   "notes": [
-    "Toggle UMUM di Pengaturan jadi warna kuning (Bauhaus yellow, support dark mode)"
+    "Toggle UMUM di Pengaturan jadi warna merah (Bauhaus red, support light & dark)"
   ],
   "files": [
     {
