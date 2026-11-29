@@ -1,7 +1,108 @@
 {
-  "version": "1.6.8.3",
+  "version": "1.6.8.4",
   "notes": [
-    "Tombol Sticker WA di halaman Tools diperbarui dengan desain Bauhaus lipatan stiker khas biru-kuning",
-    "Perbaikan daftar file OTA agar tidak mengikutsertakan file .map yang 404 di Vercel"
+    "Perbaikan tools gagal di APK: API base otomatis ke server Vercel saat di HP",
+    "Kapasitor APK kini diizinkan akses API server tanpa perlu set manual"
+  ],
+  "files": [
+    {
+      "path": "anime-banner-dark.jpg"
+    },
+    {
+      "path": "anime-banner-light.jpg"
+    },
+    {
+      "path": "app.js"
+    },
+    {
+      "path": "comic-banner-dark.jpg"
+    },
+    {
+      "path": "comic-banner-light.jpg"
+    },
+    {
+      "path": "icon.svg"
+    },
+    {
+      "path": "index.html"
+    },
+    {
+      "path": "logo.png"
+    },
+    {
+      "path": "ota.json"
+    },
+    {
+      "path": "styles.css"
+    },
+    {
+      "path": "tools\\amfinder.js"
+    },
+    {
+      "path": "tools\\anime.js"
+    },
+    {
+      "path": "tools\\bg-effects.js"
+    },
+    {
+      "path": "tools\\brat.js"
+    },
+    {
+      "path": "tools\\capcut.js"
+    },
+    {
+      "path": "tools\\comic.js"
+    },
+    {
+      "path": "tools\\download.js"
+    },
+    {
+      "path": "tools\\facebook.js"
+    },
+    {
+      "path": "tools\\instagram.js"
+    },
+    {
+      "path": "tools\\intro.js"
+    },
+    {
+      "path": "tools\\iqc.js"
+    },
+    {
+      "path": "tools\\music-covers.js"
+    },
+    {
+      "path": "tools\\music-player.js"
+    },
+    {
+      "path": "tools\\nokia.js"
+    },
+    {
+      "path": "tools\\pinterest.js"
+    },
+    {
+      "path": "tools\\quran.js"
+    },
+    {
+      "path": "tools\\spotify.js"
+    },
+    {
+      "path": "tools\\sticker.js"
+    },
+    {
+      "path": "tools\\tiktok.js"
+    },
+    {
+      "path": "tools\\tts.js"
+    },
+    {
+      "path": "tools\\universal.js"
+    },
+    {
+      "path": "tools\\wmp1.js"
+    },
+    {
+      "path": "tools\\youtube.js"
+    }
   ]
 }

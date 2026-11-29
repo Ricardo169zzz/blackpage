@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.8";
-const UI_VERSION = "1.6.8.3";
+const UI_VERSION = "1.6.8.4";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -118,8 +118,15 @@ document.addEventListener("visibilitychange", () => {
 });
 applyTheme();
 
+const VERCEL_PROD = "https://blackpage-eta.vercel.app";
+
 export function getApiBase() {
-  return window.TOOLS_OP_API_BASE || localStorage.getItem(API_BASE_KEY) || "";
+  if (window.TOOLS_OP_API_BASE) return window.TOOLS_OP_API_BASE;
+  const saved = localStorage.getItem(API_BASE_KEY);
+  if (saved) return saved;
+  // Di APK (Capacitor), URL relatif tidak bekerja — pakai Vercel prod sebagai fallback
+  if (window.Capacitor?.isNativePlatform?.()) return VERCEL_PROD;
+  return "";
 }
 
 export function escapeHtml(str) {
