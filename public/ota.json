@@ -1,9 +1,9 @@
 {
-  "version": "1.6.10",
+  "version": "1.6.9",
   "notes": [
-    "Dukungan Notifikasi Pop-Up langsung dari Developer (Announcement)",
-    "Fix Spotify link share HP (/intl-id/ & spotify.link) & universal auto-detect",
-    "Fix Instagram & Spotify Playlist scraper (bebas limit)"
+    "Rilis v1.6.9: OTA anti layar putih (boot watchdog & rollback otomatis)",
+    "Pop-up Pembaruan Ringan Bauhaus (support Mode Terang/Gelap & ID/EN)",
+    "Fix AM Finder di mode terang, tombol Sticker WA baru, & ikon 23 efek latar bergerak"
   ],
   "files": [
     {
