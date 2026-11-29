@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.16";
-const UI_VERSION = "1.6.17";
+const UI_VERSION = "1.6.18";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -4120,10 +4120,8 @@ function showOtaUpdateModal(manifest) {
         progText.textContent = `${isEn ? "Downloading" : "Mengunduh"} ${i + 1}/${totalFiles}: ${f.path}`;
         if (progPct) progPct.textContent = `${pct}%`;
         progBar.style.width = `${pct}%`;
-        const resp = await fetch(
-          `${base}/api/ota/file?path=${encodeURIComponent(f.path)}&ota=${encodeURIComponent(manifest.version)}`,
-          { cache: "no-store" }
-        );
+        const fileUrl = `${base}/${f.path.split("/").map(encodeURIComponent).join("/")}?ota=${encodeURIComponent(manifest.version)}`;
+        const resp = await fetch(fileUrl, { cache: "no-store" });
         if (!resp.ok) throw new Error(`${isEn ? "Failed to download" : "Gagal unduh"} ${f.path}`);
         const blob = await resp.blob();
         if (!blob || blob.size === 0) throw new Error(`File kosong: ${f.path}`);
@@ -4142,7 +4140,6 @@ function showOtaUpdateModal(manifest) {
       }
       progText.textContent = isEn ? "Applying update..." : "Menerapkan pembaruan...";
       if (progPct) progPct.textContent = "100%";
-      localStorage.setItem("bp_ota_applied", manifest.version);
       setTimeout(() => {
         nativeBridge.applyOtaPath(nativeBridge.getOtaDir());
       }, 150);
@@ -4168,7 +4165,6 @@ async function checkOtaUpdate() {
     localStorage.removeItem("bp_ota_applied");
     return;
   }
-  if (localStorage.getItem("bp_ota_applied") === manifest.version) return;
   otaPromptShownForSession = true;
   showOtaUpdateModal(manifest);
 }

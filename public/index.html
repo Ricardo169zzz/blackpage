@@ -13,10 +13,13 @@
   <link
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;700;800&display=swap"
     rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=196" />
+  <link rel="stylesheet" href="./styles.css?v=197" />
 </head>
 
 <body>
+  <script>
+    try { window.BlackpageNative?.markOtaBootOk?.(); } catch { }
+  </script>
   <div class="app-shell">
     <canvas id="bpBgCanvas" class="bp-bg-canvas" aria-hidden="true" hidden></canvas>
     <div id="bpMiniPlayer" class="bp-mini-player" hidden></div>
@@ -40,7 +43,7 @@
     <div class="bp-intro" id="bpIntro" aria-hidden="true"></div>
   </div>
 
-  <script type="module" src="./app.js?v=196"></script>
+  <script type="module" src="./app.js?v=197"></script>
 </body>
 
 </html>

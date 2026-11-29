@@ -1,7 +1,8 @@
 {
-  "version": "1.6.17",
+  "version": "1.6.18",
   "notes": [
-    "Toggle UMUM di Pengaturan jadi warna merah (Bauhaus red, support light & dark)"
+    "Toggle UMUM di Pengaturan jadi warna merah (Bauhaus red, support light & dark)",
+    "Perbaikan pengiriman OTA: file update sekarang diambil dari aset statis yang benar"
   ],
   "files": [
     {
