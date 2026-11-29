@@ -2,6 +2,28 @@
 
 Semua perubahan penting pada proyek **Blackpage** dicatat di file ini.
 
+## [1.6.9] — 2026-11-29
+
+### Perbaikan Kritis
+- **OTA Boot Watchdog Anti Layar Putih** (`MainActivity.java`):
+  - Rombak total logic OTA: `deleteRecursive()` hapus seluruh folder `ota-web` (bukan hanya `index.html`) jika boot gagal.
+  - `isOtaDirValid()`: validasi `index.html` + `app.js` size > 0 sebelum `applyOtaPath()`.
+  - `scheduleOtaWatchdog()`: timer 3 detik — jika `markOtaBootOk()` tidak dipanggil, rollback otomatis.
+  - `clearCache(true)` dipanggil sebelum `setServerBasePath()` untuk mencegah cache stale.
+- **Pop-up OTA Bauhaus Baru** (`app.js`, `styles.css`):
+  - Redesign total modal OTA: support Light & Dark mode, ID/EN bilingual, animasi geometris Bauhaus (`.bp-ota-geo`, `.bp-ota-icon`).
+  - `bpOtaModal` masuk back-button selector agar tombol Back Android bisa tutup modal.
+- **OTA Manifest Validasi** (`public/ota.json`): 33 file, filter file `.map` agar tidak masuk manifest.
+
+## [1.6.8.5 → 1.6.8.7] — 2026-11-29
+
+### Perbaikan
+- **AM Finder mode terang**: `.bp-amfinder-hero-btn { color: var(--paper) }` — `--paper` tidak ada di `:root`, diganti ke `color: #faf7f0` hardcoded. Border ikon juga difix ke `#141414`.
+- **Semua tools error di APK** (`Unexpected token '<'"DOCTYPE"...is not valid JSON`): `getApiBase()` sekarang fallback ke `https://blackpage-eta.vercel.app` jika `Capacitor.isNativePlatform()` dan localStorage kosong — sebelumnya return `""` sehingga fetch relatif dikembalikan `index.html`.
+- **`capacitor://localhost` di-block CORS**: `isAllowedCaller()` di `router.js` ditambah cek `u.protocol === "capacitor:"`.
+- **CORS global**: `vercel.json` ditambah header `Access-Control-Allow-Origin: *` di semua route.
+- **Ikon latar bergerak**: Tambah ikon unik untuk semua 23 efek di `BG_EFFECT_ICONS` (`bg-effects.js`).
+
 ## [1.5.1] — 2026-11-28
 
 ### Perbaikan & Peningkatan
