@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.8";
-const UI_VERSION = "1.6.8.6";
+const UI_VERSION = "1.6.8.7";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -3849,7 +3849,7 @@ function openGalleryFullscreen(idx) {
 }
 
 window.Capacitor?.Plugins?.App?.addListener?.("backButton", () => {
-  const modal = document.querySelector("#bpStickerLightbox, #comicAsTipModal, #pinLightbox, #bpLangModal, #bpMusicExitModal, #bpMusicRenameModal, #bpSpotifyModal, #bpUpdateModal, #bpDownloadLocModal, #bpMaxRetryModal, #bpAboutInfoModal, #bpGalleryFullscreen");
+  const modal = document.querySelector("#bpOtaModal, #bpStickerLightbox, #comicAsTipModal, #pinLightbox, #bpLangModal, #bpMusicExitModal, #bpMusicRenameModal, #bpSpotifyModal, #bpUpdateModal, #bpDownloadLocModal, #bpMaxRetryModal, #bpAboutInfoModal, #bpGalleryFullscreen");
   if (modal) {
     modal.remove();
     return;
@@ -4039,33 +4039,50 @@ function blobToBase64(blob) {
 
 function showOtaUpdateModal(manifest) {
   if (document.getElementById("bpOtaModal")) return;
+  const isEn = getLang() === "en";
   const notes = Array.isArray(manifest.notes) && manifest.notes.length
     ? manifest.notes
-    : ["Perbaikan bug & peningkatan performa aplikasi."];
+    : [isEn ? "Bug fixes & performance improvements." : "Perbaikan bug & peningkatan performa aplikasi."];
   const totalFiles = Array.isArray(manifest.files) ? manifest.files.length : 0;
 
   const modal = document.createElement("div");
   modal.id = "bpOtaModal";
   modal.className = "bp-modal-backdrop";
   modal.innerHTML = `
-    <div class="bp-modal bp-ota-modal" role="dialog" aria-modal="true">
-      <div class="bp-modal-head">
-        <h3>PEMBARUAN RINGAN</h3>
-        <span class="tag">v${escapeHtml(manifest.version)}</span>
+    <div class="bp-modal-card bp-ota-modal" role="dialog" aria-modal="true">
+      <div class="bp-ota-geo" aria-hidden="true">
+        <span class="geo-r"></span><span class="geo-y"></span><span class="geo-b"></span>
       </div>
-      <p class="bp-modal-desc">Ada pembaruan kecil yang bisa langsung diterapkan tanpa install ulang APK:</p>
-      <ul class="bp-ota-notes">
-        ${notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}
-      </ul>
-      <div id="bpOtaProgressBox" hidden style="margin-bottom:12px;">
-        <div style="font-family:var(--font-mono);font-size:0.74rem;margin-bottom:4px;" id="bpOtaProgressText">Menyiapkan...</div>
-        <div style="height:8px;border:2px solid var(--ink);background:var(--paper-alt);overflow:hidden;">
-          <div id="bpOtaProgressBar" style="height:100%;width:0%;background:var(--accent);transition:width 0.15s linear;"></div>
+      <div class="bp-ota-top">
+        <div class="bp-ota-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polyline>
+          </svg>
+        </div>
+        <div class="bp-ota-head-copy">
+          <h3>${isEn ? "LIGHT UPDATE" : "PEMBARUAN RINGAN"}</h3>
+          <span class="bp-ota-ver-pill">v${escapeHtml(manifest.version)}</span>
         </div>
       </div>
-      <div class="bp-modal-actions">
-        <button type="button" class="btn" id="bpOtaLaterBtn">Nanti</button>
-        <button type="button" class="btn btn-primary" id="bpOtaApplyBtn">Perbarui Sekarang</button>
+      <p class="bp-modal-desc">${isEn ? "A quick update is ready to apply directly without reinstalling the APK:" : "Ada pembaruan kecil yang bisa langsung diterapkan tanpa install ulang APK:"}</p>
+      <div class="bp-ota-notes-box">
+        <div class="bp-ota-notes-label">${isEn ? "WHAT'S NEW" : "YANG BARU"}</div>
+        <ul class="bp-ota-notes">
+          ${notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}
+        </ul>
+      </div>
+      <div id="bpOtaProgressBox" class="bp-ota-progress" hidden>
+        <div class="bp-ota-progress-head">
+          <span id="bpOtaProgressText">${isEn ? "Preparing..." : "Menyiapkan..."}</span>
+          <span id="bpOtaProgressPct">0%</span>
+        </div>
+        <div class="bp-ota-progress-track">
+          <div id="bpOtaProgressBar" class="bp-ota-progress-bar"></div>
+        </div>
+      </div>
+      <div class="bp-ota-actions">
+        <button type="button" class="btn" id="bpOtaLaterBtn">${isEn ? "Later" : "Nanti"}</button>
+        <button type="button" class="btn btn-primary" id="bpOtaApplyBtn">${isEn ? "Update Now" : "Perbarui Sekarang"}</button>
       </div>
     </div>
   `;
@@ -4075,6 +4092,7 @@ function showOtaUpdateModal(manifest) {
   const applyBtn = modal.querySelector("#bpOtaApplyBtn");
   const progBox = modal.querySelector("#bpOtaProgressBox");
   const progText = modal.querySelector("#bpOtaProgressText");
+  const progPct = modal.querySelector("#bpOtaProgressPct");
   const progBar = modal.querySelector("#bpOtaProgressBar");
 
   laterBtn?.addEventListener("click", () => modal.remove());
@@ -4095,13 +4113,15 @@ function showOtaUpdateModal(manifest) {
     try {
       for (let i = 0; i < manifest.files.length; i++) {
         const f = manifest.files[i];
-        progText.textContent = `Mengunduh ${i + 1} / ${totalFiles}: ${f.path}`;
-        progBar.style.width = `${Math.round(((i + 1) / totalFiles) * 100)}%`;
+        const pct = Math.round(((i + 1) / totalFiles) * 100);
+        progText.textContent = `${isEn ? "Downloading" : "Mengunduh"} ${i + 1}/${totalFiles}: ${f.path}`;
+        if (progPct) progPct.textContent = `${pct}%`;
+        progBar.style.width = `${pct}%`;
         const resp = await fetch(
           `${base}/api/ota/file?path=${encodeURIComponent(f.path)}&ota=${encodeURIComponent(manifest.version)}`,
           { cache: "no-store" }
         );
-        if (!resp.ok) throw new Error(`Gagal unduh ${f.path}`);
+        if (!resp.ok) throw new Error(`${isEn ? "Failed to download" : "Gagal unduh"} ${f.path}`);
         const blob = await resp.blob();
         if (!blob || blob.size === 0) throw new Error(`File kosong: ${f.path}`);
         const b64 = await blobToBase64(blob);
@@ -4112,10 +4132,18 @@ function showOtaUpdateModal(manifest) {
           recursive: true,
         });
       }
-      progText.textContent = "Menerapkan pembaruan...";
-      nativeBridge.applyOtaPath(nativeBridge.getOtaDir());
+      const checkIdx = await fsPlugin.stat({ path: "ota-web/index.html", directory: "DATA" });
+      const checkApp = await fsPlugin.stat({ path: "ota-web/app.js", directory: "DATA" });
+      if (!checkIdx?.size || !checkApp?.size) {
+        throw new Error(isEn ? "Update files incomplete." : "File pembaruan tidak lengkap.");
+      }
+      progText.textContent = isEn ? "Applying update..." : "Menerapkan pembaruan...";
+      if (progPct) progPct.textContent = "100%";
+      setTimeout(() => {
+        nativeBridge.applyOtaPath(nativeBridge.getOtaDir());
+      }, 150);
     } catch (err) {
-      progText.textContent = err?.message || "Gagal menerapkan pembaruan.";
+      progText.textContent = err?.message || (isEn ? "Failed to apply update." : "Gagal menerapkan pembaruan.");
       applyBtn.disabled = false;
       laterBtn.disabled = false;
     }

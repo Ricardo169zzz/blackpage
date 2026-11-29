@@ -1,8 +1,8 @@
 {
-  "version": "1.6.8.6",
+  "version": "1.6.8.7",
   "notes": [
-    "AM Finder & teks hero terlihat di mode terang (fix var --paper tidak terdefinisi)",
-    "Validasi file OTA & konfirmasi boot otomatis agar tidak stuck di layar putih"
+    "Tampilan pop-up Pembaruan Ringan diperbarui (Bauhaus, support Mode Terang/Gelap & ID/EN)",
+    "Perkuat OTA watchdog & verifikasi file sebelum restart agar anti layar putih"
   ],
   "files": [
     {

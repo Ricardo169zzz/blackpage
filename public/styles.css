@@ -7223,15 +7223,147 @@ body.bp-has-fs-video .tool-nav {
   word-break: break-word;
 }
 
+.bp-ota-modal {
+  position: relative;
+  padding: 18px 16px 16px;
+  overflow: hidden;
+  box-shadow: 4px 4px 0 var(--accent), 6px 6px 0 var(--ink);
+}
+.bp-ota-geo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 6px;
+  display: flex;
+}
+.bp-ota-geo .geo-r { flex: 1; background: #d93829; }
+.bp-ota-geo .geo-y { flex: 1; background: #f2b705; }
+.bp-ota-geo .geo-b { flex: 1; background: #1d569e; }
+.bp-ota-top {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+.bp-ota-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: #f2b705;
+  color: #141414;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+  flex-shrink: 0;
+}
+.bp-ota-head-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bp-ota-head-copy h3 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+}
+.bp-ota-ver-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #1d569e;
+  color: #faf7f0;
+  border: 2px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.bp-ota-notes-box {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: var(--paper-alt);
+  border: 2px solid var(--ink);
+}
+.bp-ota-notes-label {
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
 .bp-ota-notes {
-  margin: 0 0 12px;
-  padding-left: 18px;
+  margin: 0;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
   gap: 5px;
   font-size: 0.78rem;
-  line-height: 1.4;
+  line-height: 1.42;
   color: var(--ink);
+}
+.bp-ota-progress {
+  margin-bottom: 14px;
+  padding: 10px;
+  background: var(--paper-alt);
+  border: 2px solid var(--ink);
+}
+.bp-ota-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.bp-ota-progress-track {
+  height: 10px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+  overflow: hidden;
+}
+.bp-ota-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  transition: width 0.15s linear;
+}
+.bp-ota-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 8px;
+}
+[data-theme="dark"] .bp-ota-modal {
+  background: #1b1b1f;
+  border-color: #f2efe9;
+  box-shadow: 4px 4px 0 #e0483e, 6px 6px 0 #f2efe9;
+}
+[data-theme="dark"] .bp-ota-icon {
+  border-color: #f2efe9;
+  box-shadow: 2px 2px 0 #f2efe9;
+}
+[data-theme="dark"] .bp-ota-ver-pill {
+  border-color: #f2efe9;
+}
+[data-theme="dark"] .bp-ota-notes-box,
+[data-theme="dark"] .bp-ota-progress {
+  background: #25252b;
+  border-color: #f2efe9;
+}
+[data-theme="dark"] .bp-ota-progress-track {
+  background: #141418;
+  border-color: #f2efe9;
 }
 
 /* Sticker WA — Distinct Bauhaus Peeled-Sticker Hero Button */
