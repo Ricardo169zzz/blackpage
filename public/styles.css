@@ -2013,6 +2013,42 @@ body.bp-has-fs-video .tool-nav {
   background: #fff;
 }
 
+/* UMUM toggles — Bauhaus yellow, scoped ketat */
+#umumToggles .toggle-row {
+  background: #F2B705;
+  color: #141416;
+  border-color: #141416;
+  box-shadow: 2px 2px 0 rgba(20,20,22,0.18);
+}
+
+#umumToggles .toggle-row[aria-checked="true"] {
+  background: #e6ad00;
+  border-left: 4px solid #141416;
+  padding-left: 11px;
+}
+
+[data-theme="dark"] #umumToggles .toggle-row {
+  background: #b38600;
+  color: #141416;
+  border-color: #141416;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.4);
+}
+
+[data-theme="dark"] #umumToggles .toggle-row[aria-checked="true"] {
+  background: #996e00;
+  border-left: 4px solid #141416;
+  padding-left: 11px;
+}
+
+#umumToggles .toggle-switch {
+  border-color: #141416;
+  background: rgba(20,20,22,0.15);
+}
+
+#umumToggles .toggle-knob {
+  background: #141416;
+}
+
 .stat-pair {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

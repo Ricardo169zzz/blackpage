@@ -1,7 +1,7 @@
 {
-  "version": "1.6.15",
+  "version": "1.6.16",
   "notes": [
-    "Tambah label ON/OFF di toggle Pengaturan UMUM"
+    "Toggle UMUM di Pengaturan jadi warna kuning (Bauhaus yellow, support dark mode)"
   ],
   "files": [
     {
