@@ -313,7 +313,7 @@ jobs:
                 "          startActivity(i);",
                 "        } catch (Exception ignored) {}",
                 "      }",
-                "    }, 3000);",
+                "    }, 8000);",
                 "  }",
                 "",
                 "  @Override",
