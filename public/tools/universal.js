@@ -41,7 +41,7 @@ export function detectPlatform(raw) {
   if (/(^|\.)tiktok\.com$/.test(host)) return "tiktok";
   if (/(^|\.)(douyin|iesdouyin)\.com$/.test(host)) return "douyin";
   if (/^(www\.|m\.|music\.)?(youtube\.com|youtu\.be)$/.test(host)) return "youtube";
-  if (/^(open\.)?spotify\.com$/.test(host)) {
+  if (/^(open\.)?spotify\.com$/.test(host) || /^spotify(\.app)?\.link$/.test(host)) {
     return /\/playlist\//i.test(u.pathname) ? "spotify_playlist" : "spotify";
   }
   if (/^(www\.|m\.)?(instagram\.com|instagr\.am)$/.test(host)) return "instagram";
