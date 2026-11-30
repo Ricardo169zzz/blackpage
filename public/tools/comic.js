@@ -228,7 +228,7 @@ export function mountComicReader(stageEl, { API_BASE, escapeHtml, onBackHome }) 
       <button type="button" class="comic-card" data-comic-idx="${i}" style="--comic-i:${Math.min(i, 11)};">
         <div class="comic-cover-wrap ${item.thumbnail ? "is-loading" : ""}">
           ${item.thumbnail
-            ? `<img class="comic-cover" src="${escapeHtml(makeProxyUrl(API_BASE, item.thumbnail, { referer: item.referer || "", fallback: true }))}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+            ? `<img class="comic-cover" src="${escapeHtml(makeProxyUrl(API_BASE, item.thumbnail, { referer: item.referer || "", fallback: true }))}" alt="${escapeHtml(item.title)}" />`
             : `<span class="comic-cover-fallback">KOMIK</span>`
           }
           <span class="tag comic-type-tag">${escapeHtml(item.type || "KOMIK")}</span>

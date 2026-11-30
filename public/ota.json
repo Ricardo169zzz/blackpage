@@ -1,8 +1,8 @@
 {
-  "version": "1.6.18",
+  "version": "1.6.19",
   "notes": [
-    "Toggle UMUM di Pengaturan jadi warna merah (Bauhaus red, support light & dark)",
-    "Perbaikan pengiriman OTA: file update sekarang diambil dari aset statis yang benar"
+    "Perbaikan cover komik Manhwaindo yang kosong/tertukar dengan komik lain",
+    "Thumbnail grid langsung dimuat tanpa perlu di-scroll"
   ],
   "files": [
     {
