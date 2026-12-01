@@ -619,22 +619,24 @@ export function createMusicPlayer({
     el.innerHTML = `
       <div class="bp-modal-card bp-sp-modal-card">
         <button type="button" class="btn btn-sm bp-sp-modal-close" id="spModalCloseBtn" aria-label="${en ? "Close" : "Tutup"}">✕</button>
-        <div class="bp-sp-modal-brand">
-          ${SPOTIFY_SVG}
-          <span>Spotify</span>
-        </div>
-        <form class="bp-sp-search-row" id="spModalForm">
-          <input type="text" class="brutal-input" id="spModalInput" autocomplete="off" placeholder="${en ? "Type song title or artist..." : "Ketik judul lagu atau artis..."}" />
-          <button type="submit" class="btn bp-sp-search-btn" id="spModalSubmitBtn" aria-label="${en ? "Search" : "Cari"}">${SEARCH_SVG}</button>
-        </form>
-        <div class="bp-sp-select-bar">
-          <button type="button" class="btn btn-sm" id="spSelectToggle">${en ? "Select" : "Pilih"}</button>
-          <span id="spSelectCount">${en ? "Select multiple songs" : "Pilih beberapa lagu"}</span>
-        </div>
-        <div id="spModalResult" style="margin-top:12px;"></div>
-        <div class="bp-sp-pop-section">
-          <div class="bp-sp-queue-head">${en ? "POPULAR TRACKS" : "LAGU POPULER"}</div>
-          <div class="bp-sp-pop-grid">${popHtml}</div>
+        <div class="bp-sp-modal-body">
+          <div class="bp-sp-modal-brand">
+            ${SPOTIFY_SVG}
+            <span>Spotify</span>
+          </div>
+          <form class="bp-sp-search-row" id="spModalForm">
+            <input type="text" class="brutal-input" id="spModalInput" autocomplete="off" placeholder="${en ? "Type song title or artist..." : "Ketik judul lagu atau artis..."}" />
+            <button type="submit" class="btn bp-sp-search-btn" id="spModalSubmitBtn" aria-label="${en ? "Search" : "Cari"}">${SEARCH_SVG}</button>
+          </form>
+          <div class="bp-sp-select-bar">
+            <button type="button" class="btn btn-sm" id="spSelectToggle">${en ? "Select" : "Pilih"}</button>
+            <span id="spSelectCount">${en ? "Select multiple songs" : "Pilih beberapa lagu"}</span>
+          </div>
+          <div id="spModalResult" style="margin-top:12px;"></div>
+          <div class="bp-sp-pop-section">
+            <div class="bp-sp-queue-head">${en ? "POPULAR TRACKS" : "LAGU POPULER"}</div>
+            <div class="bp-sp-pop-grid">${popHtml}</div>
+          </div>
         </div>
       </div>
     `;
