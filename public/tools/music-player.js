@@ -794,8 +794,8 @@ export function createMusicPlayer({
       bar.innerHTML = `
         <strong>${selectedKeys.size} ${en ? "songs selected" : "lagu dipilih"}</strong>
         <div class="bp-sp-bulk-actions">
-          <button type="button" class="btn btn-sm" data-sp-bulk="queue">${en ? "Add to queue" : "Tambah ke daftar putar"}</button>
-          <button type="button" class="btn btn-sm btn-success" data-sp-bulk="download">${en ? "Download all" : "Download semua"}</button>
+          <button type="button" class="btn btn-sm" data-sp-bulk="queue">${en ? "Add to queue" : "+ Antrean"}</button>
+          <button type="button" class="btn btn-sm btn-success" data-sp-bulk="download">${en ? "Download all" : "Unduh Semua"}</button>
         </div>
       `;
       bar.querySelectorAll("[data-sp-bulk]").forEach((btn) => btn.addEventListener("click", () => processBulk(btn.dataset.spBulk === "download")));

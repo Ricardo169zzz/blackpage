@@ -1,7 +1,7 @@
 {
-  "version": "1.6.22",
+  "version": "1.6.23",
   "notes": [
-    "Fix popup multi-select Music terpotong di bagian bawah"
+    "Rapikan tombol aksi multi-select Music"
   ],
   "files": [
     {
