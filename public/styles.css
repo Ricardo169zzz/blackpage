@@ -4612,6 +4612,31 @@ body.bp-has-fs-video .tool-nav {
   gap: 6px;
 }
 
+.bp-sp-list { display: flex; flex-direction: column; gap: 8px; }
+.bp-sp-item { display: flex; align-items: center; gap: 10px; padding: 8px; border: 2px solid var(--ink); background: var(--paper-alt); }
+.bp-sp-item-art { width: 48px; height: 48px; flex: 0 0 auto; object-fit: cover; border: 1.5px solid var(--ink); background: var(--surface); }
+.bp-sp-item-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bp-sp-item-meta strong { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-sp-item-meta span { font-size: 0.7rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bp-sp-item-acts { display: flex; gap: 6px; flex: 0 0 auto; }
+.bp-sp-item-btn { min-width: 40px; padding: 6px 8px; font-size: 0.72rem; line-height: 1; }
+.bp-sp-item-btn.is-on { background: #1DB954; color: #141414; }
+.bp-sp-item-err { flex-basis: 100%; width: 100%; font-size: 0.68rem; color: #d93829; margin-top: 4px; }
+.bp-sp-item.is-selected { background: color-mix(in srgb, #1DB954 18%, var(--paper-alt)); border-color: #1DB954; }
+.bp-sp-item-check { appearance: none; width: 18px; height: 18px; flex: 0 0 auto; margin: 0; border: 2px solid var(--ink); background: var(--surface); cursor: pointer; }
+.bp-sp-item-check:checked { background: #1DB954; box-shadow: inset 0 0 0 3px var(--surface); }
+.bp-sp-select-bar { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.bp-sp-select-bar span { font-size: 0.7rem; color: var(--muted); }
+.bp-sp-select-bar .btn.is-on { background: #1DB954; color: #141414; }
+.bp-sp-bulk-bar { position: sticky; bottom: 0; z-index: 3; margin-top: 10px; padding: 10px; background: var(--surface); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); display: flex; flex-direction: column; gap: 7px; animation: bpBulkIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.bp-sp-bulk-bar strong { font-size: 0.76rem; }
+.bp-sp-bulk-bar span { font-size: 0.68rem; color: var(--muted); }
+.bp-sp-bulk-bar small { font-family: var(--font-mono); font-size: 0.66rem; color: var(--muted); align-self: flex-end; }
+.bp-sp-bulk-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bp-sp-progress { height: 8px; background: var(--paper-alt); border: 1.5px solid var(--ink); overflow: hidden; }
+.bp-sp-progress i { display: block; height: 100%; width: 0; background: #1DB954; transition: width 0.25s ease; }
+@keyframes bpBulkIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
 /* 3-Column Bento Grid & Interactive Sliders for Animated Background */
 .bp-bg-bento {
   display: grid;
@@ -5329,7 +5354,6 @@ body.bp-has-fs-video .tool-nav {
 }
 
 .tool-nav.is-anime-nav {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
   animation: bpPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -5375,6 +5399,205 @@ body.bp-has-fs-video .tool-nav {
 
 .bp-anime-card:active {
   transform: scale(0.96);
+}
+
+.bp-anime-feature {
+  display: grid;
+  grid-template-columns: 37% minmax(0, 1fr);
+  width: 100%;
+  padding: 0;
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  animation: bpPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.14s var(--ease);
+}
+
+.bp-anime-feature:active {
+  transform: scale(0.985);
+}
+
+.bp-anime-feature .bp-anime-poster-wrap {
+  border-bottom: 0;
+  border-right: 1.5px solid var(--ink);
+}
+
+.bp-anime-feature-body {
+  min-width: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.bp-anime-feature-kicker {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+}
+
+.bp-anime-feature-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.22;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.bp-anime-feature-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bp-anime-feature-ep {
+  padding: 2px 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.62rem;
+  font-weight: 800;
+}
+
+.bp-anime-feature-cta {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.bp-anime-feature-skel {
+  display: grid;
+  grid-template-columns: 37% minmax(0, 1fr);
+  background: var(--surface);
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+
+.bp-anime-feature-skel .comic-skeleton-cover {
+  border-bottom: 0;
+  border-right: 1.5px solid var(--ink);
+}
+
+.bp-anime-feature-skel-body {
+  min-width: 0;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.bp-anime-slides {
+  position: relative;
+}
+
+.bp-anime-slides-track {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.bp-anime-slides-track::-webkit-scrollbar {
+  display: none;
+}
+
+.bp-anime-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.bp-anime-slide .bp-anime-feature {
+  height: 100%;
+}
+
+.bp-anime-slide-btn {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 30px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  border: 1.5px solid rgba(250, 247, 240, 0.55);
+  background: rgba(20, 20, 20, 0.38);
+  color: #faf7f0;
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0.58;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.bp-anime-slide-prev {
+  left: 6px;
+}
+
+.bp-anime-slide-next {
+  right: 6px;
+}
+
+.bp-anime-slide-btn:hover,
+.bp-anime-slide-btn:focus-visible {
+  opacity: 1;
+}
+
+.bp-anime-slide-btn:active {
+  opacity: 1;
+  background: rgba(20, 20, 20, 0.62);
+}
+
+.bp-anime-grid--compact {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.bp-anime-grid--compact .bp-anime-card-body {
+  padding: 6px;
+  gap: 2px;
+}
+
+.bp-anime-grid--compact .bp-anime-title {
+  font-size: 0.64rem;
+  line-height: 1.2;
+}
+
+.bp-anime-grid--compact .bp-anime-sub {
+  font-size: 0.56rem;
+}
+
+.bp-anime-grid--compact .bp-anime-ep-badge {
+  top: 4px;
+  left: 4px;
+  padding: 1px 4px;
+  font-size: 0.52rem;
+}
+
+.bp-anime-grid--compact .comic-skeleton-body {
+  padding: 6px;
+  gap: 4px;
+}
+
+.bp-anime-grid--compact .comic-skeleton-line {
+  height: 8px;
 }
 
 .bp-anime-poster-wrap {
@@ -5796,6 +6019,11 @@ body.bp-has-fs-video .tool-nav {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+
+  .bp-anime-stage .comic-skeleton-cover::after,
+  .bp-anime-stage .comic-skeleton-line::after {
+    animation: none;
   }
 }
 

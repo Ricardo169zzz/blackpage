@@ -265,6 +265,12 @@ export function mountComicReader(stageEl, { API_BASE, escapeHtml, onBackHome }) 
           <span class="tag" id="comicSourceTag">${escapeHtml(activeSource)}</span>
         </div>
 
+        <div class="bp-sticker-apology" style="pointer-events:none;">
+          <span class="bp-sticker-apology-badge">CATATAN DEVELOPER</span>
+          <strong>${isEn ? "Sorry, some comic covers are still missing!" : "Maaf banget ya, sebagian cover komik belum ada!"}</strong>
+          <p>${isEn ? "Some covers from Manhwaindo are empty at the source. Titles and chapters still work fine — thanks for your patience!" : "Cover dari Manhwaindo kadang kosong di server sumbernya. Judul dan chapter tetap bisa dibaca kok — makasih ya sudah sabar."}</p>
+        </div>
+
         <div id="comicAsFrontWrap">${renderAutoScrollCardHtml()}</div>
 
         <div class="select-wrap" style="margin-bottom:8px;">

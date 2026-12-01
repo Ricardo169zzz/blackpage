@@ -207,10 +207,28 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
   let lastQuery = "";
   let currentAnime = null;
   let epPage = 1;
+  let slideTimer = null;
+  let slideScrollTimer = null;
+  let slideIndex = 0;
 
   stageEl.classList.add("bp-anime-stage");
 
+  function stopSlides() {
+    if (slideTimer) clearInterval(slideTimer);
+    if (slideScrollTimer) clearTimeout(slideScrollTimer);
+    slideTimer = null;
+    slideScrollTimer = null;
+  }
+
+  function scrollWorkspaceTop() {
+    const ws = stageEl.closest(".workspace");
+    if (!ws || ws.scrollTop <= 0) return;
+    const reduce = document.documentElement.dataset.motion === "reduced" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    ws.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  }
+
   const setView = (nextView) => {
+    if (nextView !== "ongoing") stopSlides();
     if (["ongoing", "search", "history", "downloads"].includes(nextView)) {
       lastListView = nextView;
     }
@@ -257,35 +275,167 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
 
   function hydratePosters(container) {
     if (!container) return;
-    const imgs = [...container.querySelectorAll("img.bp-anime-poster[data-src]")];
-    let idx = 0;
-    const pump = () => {
-      if (idx >= imgs.length || !container.isConnected) return;
-      const img = imgs[idx++];
+    // ponytail: semua cover dimuat di posisi final bareng; pump bertahap bikin grid kerasa "manjang". Upgrade path: tidak ada.
+    for (const img of container.querySelectorAll("img.bp-anime-poster[data-src]")) {
       const src = img.dataset.src;
       img.removeAttribute("data-src");
-      if (!src) return pump();
-      const onLoad = () => {
-        img.classList.add("is-loaded");
-        pump();
-      };
+      if (!src) continue;
+      const onLoad = () => img.classList.add("is-loaded");
       img.addEventListener("load", onLoad, { once: true });
-      img.addEventListener("error", pump, { once: true });
       img.src = src;
-      if (img.complete && img.naturalWidth > 0) {
-        img.classList.add("is-loaded");
-      }
-    };
-    pump();
-    pump();
+      if (img.complete && img.naturalWidth > 0) onLoad();
+    }
   }
 
-  function renderCardsHtml(items, emptyText) {
+  function animeSkeletonCardHtml(i) {
+    return `
+      <div class="comic-skeleton-card" style="--i:${Math.min(i, 12)}">
+        <div class="comic-skeleton-cover"></div>
+        <div class="comic-skeleton-body">
+          <div class="comic-skeleton-line"></div>
+          <div class="comic-skeleton-line"></div>
+          <div class="comic-skeleton-line short"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAnimeSkeletonHtml(count = 10, compact = false) {
+    return `<div class="bp-anime-grid${compact ? " bp-anime-grid--compact" : ""}" aria-hidden="true">${Array.from({ length: count }, (_, i) => animeSkeletonCardHtml(i)).join("")}</div>`;
+  }
+
+  function renderAnimeRailSkeletonHtml(count = 5) {
+    return Array.from({ length: count }, () => `
+      <div class="bp-anime-hcard comic-skeleton-card" aria-hidden="true">
+        <div class="comic-skeleton-cover"></div>
+        <div class="comic-skeleton-body">
+          <div class="comic-skeleton-line"></div>
+          <div class="comic-skeleton-line"></div>
+          <div class="comic-skeleton-line short"></div>
+        </div>
+      </div>
+    `).join("");
+  }
+
+  function renderAnimeFeatureSkeletonHtml() {
+    return `
+      <div class="bp-anime-feature-skel" aria-hidden="true">
+        <div class="comic-skeleton-cover"></div>
+        <div class="bp-anime-feature-skel-body">
+          <div class="comic-skeleton-line short"></div>
+          <div class="comic-skeleton-line"></div>
+          <div class="comic-skeleton-line short"></div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderAnimeDetailSkeletonHtml() {
+    return `
+      <div class="bp-anime-detail-head" aria-hidden="true">
+        <div class="comic-skeleton-cover" style="width:92px;height:126px;aspect-ratio:auto;flex:0 0 auto;"></div>
+        <div class="bp-anime-detail-meta" style="display:flex;flex-direction:column;gap:8px;justify-content:center;">
+          <div class="comic-skeleton-line"></div>
+          <div class="comic-skeleton-line short"></div>
+          <div class="comic-skeleton-line"></div>
+        </div>
+      </div>
+      <div class="bp-sp-skeleton" style="flex-direction:column;gap:8px;" aria-hidden="true">
+        <div class="bp-skel-box bp-skel-line"></div>
+        <div class="bp-skel-box bp-skel-line short"></div>
+      </div>
+    `;
+  }
+
+  function renderAnimeWatchSkeletonHtml() {
+    return `
+      <div class="bp-sp-skeleton" style="flex-direction:column;gap:10px;" aria-hidden="true">
+        <div class="bp-skel-box" style="width:100%;aspect-ratio:16/9;border:1.5px solid var(--ink);"></div>
+        <div class="bp-skel-box bp-skel-line"></div>
+        <div class="bp-skel-box bp-skel-line short"></div>
+        <div class="bp-skel-box" style="width:100%;height:34px;"></div>
+      </div>
+    `;
+  }
+
+  function renderFeatureHtml(it) {
+    return `
+      <button type="button" class="bp-anime-feature" data-anime-url="${escapeHtml(it.url)}" data-anime-title="${escapeHtml(it.title)}" data-anime-thumb="${escapeHtml(it.thumbnail || "")}">
+        <div class="bp-anime-poster-wrap bp-anime-feature-cover">
+          ${it.thumbnail
+            ? `<img class="bp-anime-poster" data-src="${escapeHtml(getPosterUrl(it.thumbnail))}" alt="${escapeHtml(it.title)}" referrerpolicy="no-referrer" decoding="async" />`
+            : `<span class="bp-anime-poster-fallback">ANIME</span>`}
+          ${it.episode ? `<span class="bp-anime-ep-badge">${escapeHtml(it.episode)}</span>` : ""}
+        </div>
+        <div class="bp-anime-feature-body">
+          <span class="bp-anime-feature-kicker">SOROTAN UPDATE</span>
+          <strong class="bp-anime-feature-title">${escapeHtml(it.title)}</strong>
+          <span class="bp-anime-feature-foot">
+            <span class="bp-anime-feature-ep">${escapeHtml(it.episode || "EPISODE BARU")}</span>
+            <span class="bp-anime-feature-cta">TONTON &rarr;</span>
+          </span>
+        </div>
+      </button>
+    `;
+  }
+
+  function renderSlidesHtml(items) {
+    return `
+      <div class="bp-anime-slides">
+        <div class="bp-anime-slides-track" id="animeSlideTrack">
+          ${items.map((it) => `<div class="bp-anime-slide">${renderFeatureHtml(it)}</div>`).join("")}
+        </div>
+        <button type="button" class="bp-anime-slide-btn bp-anime-slide-prev" id="animeSlidePrev" aria-label="Anime sebelumnya">&lsaquo;</button>
+        <button type="button" class="bp-anime-slide-btn bp-anime-slide-next" id="animeSlideNext" aria-label="Anime berikutnya">&rsaquo;</button>
+      </div>
+    `;
+  }
+
+  function startSlides(total) {
+    stopSlides();
+    slideIndex = 0;
+    const track = stageEl.querySelector("#animeSlideTrack");
+    if (!track || total < 2) return;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const behavior = reduceMotion ? "auto" : "smooth";
+    const go = (next) => {
+      slideIndex = (next + total) % total;
+      track.scrollTo({ left: slideIndex * track.clientWidth, behavior });
+    };
+    const restart = () => {
+      stopSlides();
+      if (!reduceMotion) {
+        slideTimer = setInterval(() => {
+          if (document.visibilityState === "visible") go(slideIndex + 1);
+        }, 4000);
+      }
+    };
+    stageEl.querySelector("#animeSlidePrev")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      go(slideIndex - 1);
+      restart();
+    });
+    stageEl.querySelector("#animeSlideNext")?.addEventListener("click", (e) => {
+      e.stopPropagation();
+      go(slideIndex + 1);
+      restart();
+    });
+    track.addEventListener("scroll", () => {
+      if (slideScrollTimer) clearTimeout(slideScrollTimer);
+      slideScrollTimer = setTimeout(() => {
+        const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+        if (i !== slideIndex && i >= 0 && i < total) slideIndex = i;
+      }, 140);
+    }, { passive: true });
+    restart();
+  }
+
+  function renderCardsHtml(items, emptyText, compact = false) {
     if (!items.length) {
       return `<div class="alert alert-info">${escapeHtml(emptyText)}</div>`;
     }
     return `
-      <div class="bp-anime-grid">
+      <div class="bp-anime-grid${compact ? " bp-anime-grid--compact" : ""}">
         ${items
           .map(
             (it, idx) => `
@@ -308,8 +458,9 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
     `;
   }
 
-  async function showOngoing(page = 1) {
+  async function showOngoing(page = 1, scrollToTop = false) {
     setView("ongoing");
+    stopSlides();
     ongoingPage = Math.max(1, page);
     stageEl.innerHTML = `
       <div class="stage-head">
@@ -319,34 +470,49 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
         </div>
         <span class="tag">HAL ${ongoingPage}</span>
       </div>
-      <div id="animeGridHost">
-        <div class="bp-sp-skeleton" style="flex-direction:column;gap:10px;">
-          <div class="bp-skel-box bp-skel-line"></div>
-          <div class="bp-skel-box bp-skel-line short"></div>
-          <div class="bp-skel-box bp-skel-line"></div>
+      <div class="bp-sp-queue-head">ANIME LAGI UPDATE</div>
+      <div id="animeFeatureHost">${renderAnimeFeatureSkeletonHtml()}</div>
+      <div class="bp-sp-queue-head" id="animeMoreHead" style="margin-top:14px;">UPDATE LAINNYA</div>
+      <div id="animeGridHost">${renderAnimeSkeletonHtml(9, true)}</div>
+      <div id="animePagerHost">
+        <div class="bp-sp-skeleton" style="justify-content:center;width:140px;margin:12px auto 0;padding:6px;" aria-hidden="true">
+          <div class="bp-skel-box" style="width:100%;height:26px;"></div>
         </div>
       </div>
     `;
 
+    const featureHost = stageEl.querySelector("#animeFeatureHost");
     const host = stageEl.querySelector("#animeGridHost");
+    const pagerHost = stageEl.querySelector("#animePagerHost");
+    const moreHead = stageEl.querySelector("#animeMoreHead");
     try {
       const data = await requestAnimeApi("ongoing", { page: ongoingPage });
       if (!Array.isArray(data.items)) {
         throw new Error(data?.message || "Gagal memuat anime ongoing.");
       }
-      host.innerHTML = `
-        ${renderCardsHtml(data.items, "Belum ada anime ongoing.")}
+      const [feature, ...rest] = data.items;
+      featureHost.innerHTML = feature
+        ? renderSlidesHtml(data.items)
+        : `<div class="alert alert-info">Belum ada anime ongoing.</div>`;
+      if (moreHead) moreHead.hidden = !rest.length;
+      host.innerHTML = rest.length ? renderCardsHtml(rest, "", true) : "";
+      pagerHost.innerHTML = `
         <div class="bp-quran-pager">
           <button type="button" class="btn btn-sm bp-quran-page-btn" id="animePrevPageBtn" ${ongoingPage <= 1 ? "disabled" : ""}>&lt;</button>
           <span class="tag">${ongoingPage}</span>
           <button type="button" class="btn btn-sm bp-quran-page-btn" id="animeNextPageBtn" ${data.items.length < 10 ? "disabled" : ""}>&gt;</button>
         </div>
       `;
-      hydratePosters(host);
-      host.querySelector("#animePrevPageBtn")?.addEventListener("click", () => showOngoing(ongoingPage - 1));
-      host.querySelector("#animeNextPageBtn")?.addEventListener("click", () => showOngoing(ongoingPage + 1));
+      hydratePosters(stageEl);
+      startSlides(data.items.length);
+      if (scrollToTop) scrollWorkspaceTop();
+      pagerHost.querySelector("#animePrevPageBtn")?.addEventListener("click", () => showOngoing(ongoingPage - 1, true));
+      pagerHost.querySelector("#animeNextPageBtn")?.addEventListener("click", () => showOngoing(ongoingPage + 1, true));
     } catch (err) {
-      host.innerHTML = `<div class="alert alert-error">${escapeHtml(err?.message || "Gagal terhubung ke server anime.")}</div>`;
+      featureHost.innerHTML = `<div class="alert alert-error">${escapeHtml(err?.message || "Gagal terhubung ke server anime.")}</div>`;
+      host.innerHTML = "";
+      pagerHost.innerHTML = "";
+      if (scrollToTop) scrollWorkspaceTop();
     }
   }
 
@@ -372,9 +538,7 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
           <p class="stage-desc">Halaman ${page}</p>
         </div>
       </div>
-      <div id="animeCatFullHost">
-        <div class="bp-sp-skeleton" style="flex-direction:column;gap:10px;"><div class="bp-skel-box bp-skel-line"></div><div class="bp-skel-box bp-skel-line short"></div></div>
-      </div>
+      <div id="animeCatFullHost">${renderAnimeSkeletonHtml(10)}</div>
     `;
     stageEl.querySelector("#animeCatBackBtn")?.addEventListener("click", () => showSearch(""));
 
@@ -419,9 +583,7 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
               <strong>${escapeHtml(cat.label)}</strong>
               <button type="button" class="btn btn-sm bp-anime-cat-more" data-cat-more="${cat.id}" aria-label="Lihat semua ${escapeHtml(cat.label)}">&gt;</button>
             </div>
-            <div class="bp-anime-hscroll" data-cat-row="${cat.id}">
-              <div class="bp-sp-skeleton" style="width:100%;height:110px;"></div>
-            </div>
+            <div class="bp-anime-hscroll" data-cat-row="${cat.id}">${renderAnimeRailSkeletonHtml(5)}</div>
           </div>
         `
         ).join("")}
@@ -482,7 +644,7 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
       }
       if (catsHost) catsHost.hidden = true;
       lastQuery = clean;
-      resEl.innerHTML = `<div class="bp-sp-skeleton" style="flex-direction:column;gap:10px;"><div class="bp-skel-box bp-skel-line"></div><div class="bp-skel-box bp-skel-line short"></div></div>`;
+      resEl.innerHTML = renderAnimeSkeletonHtml(6);
       try {
         const data = await requestAnimeApi("search", { q: clean });
         resEl.innerHTML = renderCardsHtml(data.items || [], `Anime "${clean}" tidak ditemukan.`);
@@ -534,13 +696,7 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
         <button type="button" class="btn btn-sm" id="animeBackListBtn">← Kembali</button>
         <span class="tag">DETAIL ANIME</span>
       </div>
-      <div id="animeDetailBody">
-        <div class="bp-sp-skeleton" style="flex-direction:column;gap:10px;">
-          <div class="bp-skel-box bp-skel-line"></div>
-          <div class="bp-skel-box bp-skel-line short"></div>
-          <div class="bp-skel-box bp-skel-line"></div>
-        </div>
-      </div>
+      <div id="animeDetailBody">${renderAnimeDetailSkeletonHtml()}</div>
     `;
     stageEl.querySelector("#animeBackListBtn")?.addEventListener("click", () => returnToLastList());
 
@@ -616,12 +772,7 @@ export function mountAnimeApp(stageEl, { API_BASE, escapeHtml, upgradeVideoPlaye
         <button type="button" class="btn btn-sm" id="animeBackDetailBtn">← Daftar Episode</button>
         <span class="tag">STREAMING</span>
       </div>
-      <div id="animeWatchBody">
-        <div class="bp-sp-skeleton" style="flex-direction:column;gap:10px;">
-          <div class="bp-skel-box bp-skel-line"></div>
-          <div class="bp-skel-box bp-skel-line short"></div>
-        </div>
-      </div>
+      <div id="animeWatchBody">${renderAnimeWatchSkeletonHtml()}</div>
     `;
     stageEl.querySelector("#animeBackDetailBtn")?.addEventListener("click", () => {
       if (currentAnime?.url) showDetail(currentAnime.url);

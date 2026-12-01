@@ -476,6 +476,13 @@ export function createMusicPlayer({
         </div>
       `;
 
+    const noteHtml = `
+      <div class="bp-sticker-apology">
+        <span class="bp-sticker-apology-badge">NOTE DEVELOPER</span>
+        <p>Cari lagu favorit kamu, nanti akan muncul banyak pilihan</p>
+      </div>
+    `;
+
     const searchBarHtml = `
       <button type="button" class="bp-sp-cta-card" id="musicOpenSearchBtn">
         <div class="bp-sp-cta-left">
@@ -491,6 +498,7 @@ export function createMusicPlayer({
 
     if (!snap.tracks.length) {
       return `
+        ${noteHtml}
         ${searchBarHtml}
         ${permBanner}
         <div class="alert alert-info">${en ? "No saved music/MP3 yet. Search a song above or download audio to play here." : "Belum ada musik/MP3 tersimpan. Cari lagu di atas atau download audio untuk diputar di sini."}</div>
@@ -582,6 +590,7 @@ export function createMusicPlayer({
       .join("");
 
     return `
+      ${noteHtml}
       ${searchBarHtml}
       ${permBanner}
       ${playerCard}
@@ -615,9 +624,13 @@ export function createMusicPlayer({
           <span>Spotify</span>
         </div>
         <form class="bp-sp-search-row" id="spModalForm">
-          <input type="text" class="brutal-input" id="spModalInput" placeholder="${en ? "Type song title or artist..." : "Ketik judul lagu atau artis..."}" />
+          <input type="text" class="brutal-input" id="spModalInput" autocomplete="off" placeholder="${en ? "Type song title or artist..." : "Ketik judul lagu atau artis..."}" />
           <button type="submit" class="btn bp-sp-search-btn" id="spModalSubmitBtn" aria-label="${en ? "Search" : "Cari"}">${SEARCH_SVG}</button>
         </form>
+        <div class="bp-sp-select-bar">
+          <button type="button" class="btn btn-sm" id="spSelectToggle">${en ? "Select" : "Pilih"}</button>
+          <span id="spSelectCount">${en ? "Select multiple songs" : "Pilih beberapa lagu"}</span>
+        </div>
         <div id="spModalResult" style="margin-top:12px;"></div>
         <div class="bp-sp-pop-section">
           <div class="bp-sp-queue-head">${en ? "POPULAR TRACKS" : "LAGU POPULER"}</div>
@@ -632,11 +645,50 @@ export function createMusicPlayer({
     const submitBtn = el.querySelector("#spModalSubmitBtn");
     input?.focus();
 
-    const close = () => el.remove();
+    const SEARCH_CACHE_KEY = "bp_music_search_cache_v1";
+    const readSearchCache = () => { try { return JSON.parse(localStorage.getItem(SEARCH_CACHE_KEY) || "{}"); } catch { return {}; } };
+    const writeSearchCache = (q, results) => {
+      try {
+        const cache = readSearchCache();
+        cache[q] = { at: Date.now(), results: results.slice(0, 10) };
+        const keys = Object.keys(cache).sort((a, b) => (cache[b]?.at || 0) - (cache[a]?.at || 0)).slice(0, 20);
+        const trimmed = {};
+        keys.forEach((k) => { trimmed[k] = cache[k]; });
+        localStorage.setItem(SEARCH_CACHE_KEY, JSON.stringify(trimmed));
+      } catch { }
+    };
+
+    let previewAudio = null;
+    let previewKey = "";
+    let searchTimer = null;
+    let searchSeq = 0;
+    let selectMode = false;
+    const selectedKeys = new Set();
+
+    const stopPreview = () => {
+      try { previewAudio?.pause(); } catch { }
+      previewAudio = null;
+      previewKey = "";
+      el.querySelectorAll("[data-sp-preview]").forEach((b) => { b.textContent = "▶"; b.classList.remove("is-on"); });
+    };
+
+    const close = () => { stopPreview(); clearTimeout(searchTimer); el.remove(); };
     el.querySelector("#spModalCloseBtn")?.addEventListener("click", close);
-    el.addEventListener("click", (e) => {
-      if (e.target === el) close();
-    });
+    el.addEventListener("click", (e) => { if (e.target === el) close(); });
+
+    async function resolveFullMp3(item) {
+      const q = `${item.title || ""} ${item.artist || ""}`.trim();
+      try {
+        const res = await fetch(`${getApiBase()}/api/spotify`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ q }),
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json?.mp3Url) return json;
+      } catch { }
+      try { return await searchMusicDirectNative(q); } catch { return null; }
+    }
 
     async function searchMusicDirectNative(q) {
       const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
@@ -692,10 +744,7 @@ export function createMusicPlayer({
         try {
           const pollRes = await capHttp.get({ url: conv.statusUrl, headers: convHeaders });
           const poll = typeof pollRes?.data === "string" ? JSON.parse(pollRes.data) : pollRes?.data;
-          if (poll?.status === "completed" && poll?.downloadUrl) {
-            downloadUrl = poll.downloadUrl;
-            break;
-          }
+          if (poll?.status === "completed" && poll?.downloadUrl) { downloadUrl = poll.downloadUrl; break; }
           if (poll?.status === "error" || poll?.status === "failed") break;
         } catch { }
       }
@@ -712,118 +761,238 @@ export function createMusicPlayer({
       };
     }
 
+    let currentItems = [];
+    let currentQuery = "";
+
+    function makeTrackEntry(data, item, q) {
+      return {
+        url: data.spotifyUrl || data.mp3Url,
+        author: data.artist || item.artist || "Music",
+        title: data.title || item.title || q,
+        thumbnail: data.cover || item.cover || null,
+        mediaUrl: data.mp3Url,
+        filename: `${(data.title || item.title || q).replace(/[^a-z0-9_-]+/gi, "_").slice(0, 40)}.mp3`,
+      };
+    }
+
+    function updateBulkBar() {
+      const countEl = el.querySelector("#spSelectCount");
+      const toggle = el.querySelector("#spSelectToggle");
+      if (toggle) toggle.classList.toggle("is-on", selectMode);
+      if (toggle) toggle.textContent = selectMode ? (en ? "Cancel" : "Batal") : (en ? "Select" : "Pilih");
+      if (countEl) countEl.textContent = selectMode ? (selectedKeys.size ? `${selectedKeys.size} ${en ? "selected" : "dipilih"}` : (en ? "Tap songs to select" : "Tap lagu untuk memilih")) : (en ? "Select multiple songs" : "Pilih beberapa lagu");
+      let bar = el.querySelector("#spBulkBar");
+      if (selectedKeys.size < 2) { bar?.remove(); return; }
+      if (!bar) {
+        bar = document.createElement("div");
+        bar.id = "spBulkBar";
+        bar.className = "bp-sp-bulk-bar";
+        el.querySelector(".bp-sp-modal-card")?.appendChild(bar);
+      }
+      bar.innerHTML = `
+        <strong>${selectedKeys.size} ${en ? "songs selected" : "lagu dipilih"}</strong>
+        <div class="bp-sp-bulk-actions">
+          <button type="button" class="btn btn-sm" data-sp-bulk="queue">${en ? "Add to queue" : "Tambah ke daftar putar"}</button>
+          <button type="button" class="btn btn-sm btn-success" data-sp-bulk="download">${en ? "Download all" : "Download semua"}</button>
+        </div>
+      `;
+      bar.querySelectorAll("[data-sp-bulk]").forEach((btn) => btn.addEventListener("click", () => processBulk(btn.dataset.spBulk === "download")));
+    }
+
+    async function processBulk(shouldDownload) {
+      const chosen = currentItems.filter((item, i) => selectedKeys.has(String(item.id || i)));
+      const bar = el.querySelector("#spBulkBar");
+      if (chosen.length < 2 || !bar) return;
+      stopPreview();
+      const renderProgress = (index, percent, label, failed = 0) => {
+        const total = Math.round(((index + percent / 100) / chosen.length) * 100);
+        bar.innerHTML = `
+          <strong>${shouldDownload ? (en ? "Downloading" : "Mengunduh") : (en ? "Adding songs" : "Menambah lagu")} ${Math.min(index + 1, chosen.length)}/${chosen.length}</strong>
+          <span>${escapeHtml(label || "")}${failed ? ` · ${failed} ${en ? "failed" : "gagal"}` : ""}</span>
+          <div class="bp-sp-progress"><i style="width:${Math.min(100, total)}%"></i></div>
+          <small>${total}%</small>
+        `;
+      };
+      let failed = 0;
+      for (let i = 0; i < chosen.length; i++) {
+        const item = chosen[i];
+        renderProgress(i, 0, `${en ? "Preparing" : "Menyiapkan"}: ${item.title}`, failed);
+        try {
+          const data = await resolveFullMp3(item);
+          if (!data?.mp3Url) throw new Error("MP3 tidak ditemukan");
+          const trackEntry = makeTrackEntry(data, item, currentQuery);
+          if (typeof saveTrack === "function") saveTrack(trackEntry);
+          refreshTracks();
+          if (shouldDownload && typeof downloadTrack === "function") {
+            const idx = state.tracks.findIndex((t) => t.mediaUrl === trackEntry.mediaUrl);
+            await downloadTrack(state.tracks[idx >= 0 ? idx : 0], (p) => renderProgress(i, Number(p?.percent) || 0, item.title, failed));
+          }
+          renderProgress(i + 1, 0, item.title, failed);
+        } catch { failed++; renderProgress(i + 1, 0, item.title, failed); }
+      }
+      notify();
+      selectedKeys.clear();
+      selectMode = false;
+      bar.innerHTML = `<strong>${en ? "Finished" : "Selesai"}</strong><span>${chosen.length - failed}/${chosen.length} ${en ? "songs completed" : "lagu selesai"}</span><div class="bp-sp-progress"><i style="width:100%"></i></div><small>100%</small>`;
+      setTimeout(() => updateBulkBar(), 2200);
+    }
+
+    function renderResults(items, q) {
+      currentItems = items;
+      currentQuery = q;
+      if (!items.length) {
+        resultEl.innerHTML = `<div class="alert alert-error">${en ? "No songs found." : "Lagu tidak ditemukan."}</div>`;
+        return;
+      }
+      resultEl.innerHTML = `
+        <div class="bp-sp-list">
+          ${items.map((item, i) => {
+            const cover = item.cover ? `${getApiBase()}/api/media?${new URLSearchParams({ url: item.cover }).toString()}` : "";
+            const dur = item.duration ? fmtTime(item.duration) : "";
+            const key = String(item.id || i);
+            const selected = selectedKeys.has(key);
+            return `
+              <div class="bp-sp-item ${selected ? "is-selected" : ""}" data-sp-idx="${i}" data-sp-key="${escapeHtml(key)}">
+                ${selectMode ? `<input class="bp-sp-item-check" type="checkbox" ${selected ? "checked" : ""} aria-label="Select ${escapeHtml(item.title || "song")}" />` : ""}
+                <img class="bp-sp-item-art" src="${escapeHtml(cover)}" alt="" loading="lazy" />
+                <div class="bp-sp-item-meta">
+                  <strong>${escapeHtml(item.title || "Untitled")}</strong>
+                  <span>${escapeHtml(item.artist || "")}${dur ? ` • ${escapeHtml(dur)}` : ""}</span>
+                </div>
+                <div class="bp-sp-item-acts">
+                  ${item.preview ? `<button type="button" class="btn btn-sm bp-sp-item-btn ${previewKey === key && previewAudio ? "is-on" : ""}" data-sp-preview="${escapeHtml(key)}" aria-label="Preview">${previewKey === key && previewAudio ? "■" : "▶"}</button>` : ""}
+                  <button type="button" class="btn btn-sm btn-primary bp-sp-item-btn" data-sp-mp3="${i}">${en ? "MP3" : "MP3"}</button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+
+      resultEl.querySelectorAll(".bp-sp-item").forEach((row) => {
+        row.addEventListener("click", (e) => {
+          if (!selectMode || e.target.closest("button")) return;
+          const key = row.dataset.spKey;
+          if (!key) return;
+          if (selectedKeys.has(key)) selectedKeys.delete(key);
+          else selectedKeys.add(key);
+          renderResults(currentItems, currentQuery);
+          updateBulkBar();
+        });
+      });
+
+      resultEl.querySelectorAll("[data-sp-preview]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.closest("[data-sp-idx]")?.dataset.spIdx);
+          const item = items[idx];
+          if (!item?.preview) return;
+          const key = String(item.id || idx);
+          if (previewKey === key && previewAudio) { stopPreview(); return; }
+          stopPreview();
+          try { audio.pause(); } catch { }
+          previewAudio = new Audio(item.preview);
+          previewKey = key;
+          btn.textContent = "■";
+          btn.classList.add("is-on");
+          previewAudio.addEventListener("ended", stopPreview, { once: true });
+          previewAudio.play().catch(() => stopPreview());
+        });
+      });
+
+      resultEl.querySelectorAll("[data-sp-mp3]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.spMp3);
+          const item = items[idx];
+          if (!item || btn.disabled) return;
+          stopPreview();
+          const orig = btn.textContent;
+          btn.disabled = true;
+          btn.textContent = "...";
+          try {
+            const data = await resolveFullMp3(item);
+            if (!data?.mp3Url) throw new Error(en ? "MP3 not found" : "MP3 tidak ditemukan");
+            const trackEntry = makeTrackEntry(data, item, q);
+            if (typeof saveTrack === "function") saveTrack(trackEntry);
+            refreshTracks();
+            const playIdx = state.tracks.findIndex((t) => t.mediaUrl === trackEntry.mediaUrl);
+            btn.textContent = "✓";
+            close();
+            await playIndex(playIdx >= 0 ? playIdx : 0);
+          } catch (err) {
+            btn.disabled = false;
+            btn.textContent = orig;
+            const row = btn.closest(".bp-sp-item");
+            let errEl = row?.querySelector(".bp-sp-item-err");
+            if (!errEl && row) { errEl = document.createElement("div"); errEl.className = "bp-sp-item-err"; row.appendChild(errEl); }
+            if (errEl) errEl.textContent = err?.message || "Gagal";
+          }
+        });
+      });
+    }
+
     async function runSearch(query) {
-      const q = String(query || "").trim();
+      const q = String(query || "").trim().toLowerCase();
       if (!q) return;
-      if (input) input.value = q;
-      if (submitBtn) submitBtn.disabled = true;
+      selectedKeys.clear();
+      selectMode = false;
+      if (currentItems.length) updateBulkBar();
+      const seq = ++searchSeq;
       resultEl.innerHTML = `
         <div class="bp-sp-skeleton">
           <div class="bp-skel-box bp-skel-art"></div>
           <div class="bp-skel-lines">
             <div class="bp-skel-box bp-skel-line"></div>
             <div class="bp-skel-box bp-skel-line short"></div>
-            <div class="bp-skel-btns">
-              <div class="bp-skel-box bp-skel-btn"></div>
-              <div class="bp-skel-box bp-skel-btn"></div>
-            </div>
           </div>
         </div>
       `;
+      const cache = readSearchCache();
+      const cached = cache[q];
+      if (cached?.results?.length && Date.now() - (cached.at || 0) < 30 * 60 * 1000) {
+        if (seq !== searchSeq) return;
+        renderResults(cached.results, q);
+        return;
+      }
       try {
-        let data = null;
-        try {
-          const res = await fetch(`${getApiBase()}/api/spotify`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ q }),
-          });
-          const json = await res.json();
-          if (res.ok && json?.mp3Url) data = json;
-        } catch { }
-
-        if (!data) {
-          data = await searchMusicDirectNative(q);
-        }
-        if (!data?.mp3Url) {
-          throw new Error("Lagu tidak ditemukan");
-        }
-        const trackEntry = {
-          url: data.spotifyUrl || data.mp3Url,
-          author: data.artist || "Spotify",
-          title: data.title || q,
-          thumbnail: data.cover || null,
-          mediaUrl: data.mp3Url,
-          filename: `${(data.title || q).replace(/[^a-z0-9_-]+/gi, "_").slice(0, 40)}.mp3`,
-        };
-        const coverSrc = data.cover
-          ? `${getApiBase()}/api/media?${new URLSearchParams({ url: data.cover }).toString()}`
-          : getTrackFallbackCover(trackEntry);
-
-        resultEl.innerHTML = `
-          <div class="bp-sp-result-banner">
-            <div class="bp-sp-result-head">
-              <img class="bp-sp-result-art" src="${escapeHtml(coverSrc)}" alt="Cover" />
-              <div class="bp-sp-result-meta">
-                <strong>${escapeHtml(trackEntry.title)}</strong>
-                <span>${escapeHtml(trackEntry.author)}${data.duration ? ` • ${escapeHtml(data.duration)}` : ""}</span>
-              </div>
-            </div>
-            <div class="bp-sp-result-actions">
-              <button type="button" class="btn btn-primary bp-sp-act-btn" id="spResPlayBtn">${PLAY_ICON_SVG}<span>${en ? "Play" : "Putar"}</span></button>
-              <button type="button" class="btn btn-success bp-sp-act-btn" id="spResDlBtn">${DL_ICON_SVG}<span>Download</span></button>
-            </div>
-          </div>
-        `;
-
-        const ensureSavedIndex = () => {
-          if (typeof saveTrack === "function") saveTrack(trackEntry);
-          refreshTracks();
-          const idx = state.tracks.findIndex((t) => t.mediaUrl === trackEntry.mediaUrl);
-          return idx >= 0 ? idx : 0;
-        };
-
-        resultEl.querySelector("#spResPlayBtn")?.addEventListener("click", async () => {
-          const idx = ensureSavedIndex();
-          close();
-          await playIndex(idx);
-        });
-
-        const dlBtn = resultEl.querySelector("#spResDlBtn");
-        dlBtn?.addEventListener("click", async () => {
-          if (typeof downloadTrack !== "function") return;
-          const idx = ensureSavedIndex();
-          const savedTrack = state.tracks[idx];
-          dlBtn.disabled = true;
-          const labelSpan = dlBtn.querySelector("span");
-          if (labelSpan) labelSpan.textContent = "0%";
-          try {
-            await downloadTrack(savedTrack, (p) => {
-              if (labelSpan && typeof p?.percent === "number") {
-                labelSpan.textContent = `${p.percent}%`;
-              }
-            });
-            if (labelSpan) labelSpan.textContent = en ? "Saved ✓" : "Tersimpan ✓";
-            refreshTracks();
-            notify();
-          } catch {
-            dlBtn.disabled = false;
-            if (labelSpan) labelSpan.textContent = "Download";
-          }
-        });
-      } catch (err) {
-        resultEl.innerHTML = `<div class="alert alert-error">${escapeHtml(err.message || "Gagal mencari lagu.")}</div>`;
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        const res = await fetch(`${getApiBase()}/api/music/search?${new URLSearchParams({ q }).toString()}`);
+        const json = await res.json().catch(() => null);
+        if (seq !== searchSeq) return;
+        const items = Array.isArray(json?.results) ? json.results.slice(0, 10) : [];
+        if (items.length) writeSearchCache(q, items);
+        renderResults(items, q);
+      } catch {
+        if (seq !== searchSeq) return;
+        if (cached?.results?.length) { renderResults(cached.results, q); return; }
+        resultEl.innerHTML = `<div class="alert alert-error">${en ? "Search failed. Check connection." : "Pencarian gagal. Cek koneksi."}</div>`;
       }
     }
 
+    el.querySelector("#spSelectToggle")?.addEventListener("click", () => {
+      selectMode = !selectMode;
+      if (!selectMode) selectedKeys.clear();
+      if (currentItems.length) renderResults(currentItems, currentQuery);
+      updateBulkBar();
+    });
+
+    input?.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      const q = String(input.value || "").trim();
+      if (q.length < 2) { searchSeq++; resultEl.innerHTML = ""; return; }
+      searchTimer = setTimeout(() => runSearch(q), 250);
+    });
+
     el.querySelector("#spModalForm")?.addEventListener("submit", (e) => {
       e.preventDefault();
+      clearTimeout(searchTimer);
       runSearch(input?.value);
     });
     el.querySelectorAll("[data-pop-q]").forEach((chip) => {
-      chip.addEventListener("click", () => runSearch(chip.dataset.popQ));
+      chip.addEventListener("click", () => {
+        const q = chip.dataset.popQ || "";
+        if (input) input.value = q;
+        clearTimeout(searchTimer);
+        runSearch(q);
+      });
     });
   }
 

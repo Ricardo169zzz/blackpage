@@ -1,8 +1,12 @@
 {
-  "version": "1.6.19",
+  "version": "1.6.20",
   "notes": [
-    "Perbaikan cover komik Manhwaindo yang kosong/tertukar dengan komik lain",
-    "Thumbnail grid langsung dimuat tanpa perlu di-scroll"
+    "Pencarian lagu Music lebih cepat: banyak pilihan instan + preview 30 detik",
+    "Multi-select lagu: tambah ke daftar putar atau download semua dengan progres akurat",
+    "Note developer di tab Music dengan style SigStick",
+    "Perbaikan katalog dan detail pack SigStick (403)",
+    "Anime: skeleton loading, featured card, cover dimuat lebih cepat",
+    "Comic: artikel Project Updates tidak muncul berulang"
   ],
   "files": [
     {
