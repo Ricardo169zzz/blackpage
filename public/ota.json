@@ -1,12 +1,7 @@
 {
-  "version": "1.6.20",
+  "version": "1.6.21",
   "notes": [
-    "Pencarian lagu Music lebih cepat: banyak pilihan instan + preview 30 detik",
-    "Multi-select lagu: tambah ke daftar putar atau download semua dengan progres akurat",
-    "Note developer di tab Music dengan style SigStick",
-    "Perbaikan katalog dan detail pack SigStick (403)",
-    "Anime: skeleton loading, featured card, cover dimuat lebih cepat",
-    "Comic: artikel Project Updates tidak muncul berulang"
+    "Fix popup multi-select Music terpotong di bagian bawah"
   ],
   "files": [
     {
