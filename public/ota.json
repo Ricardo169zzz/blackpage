@@ -1,9 +1,8 @@
 {
-  "version": "1.7.4",
+  "version": "1.7.5",
   "notes": [
-    "Fix: play di tab Music gagal (fallback file lokal -> remote)",
-    "Fix: cover tidak sesuai judul (pencocokan judul & buang artis placeholder)",
-    "Cover baru langsung muncul tanpa restart aplikasi"
+    "Fix: audio gagal diputar di tab Music (fallback file -> blob URL)",
+    "Cover sebelumnya sudah diperbaiki"
   ],
   "files": [
     {

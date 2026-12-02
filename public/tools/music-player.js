@@ -60,6 +60,7 @@ export function createMusicPlayer({
   const isEn = () => (typeof getLang === "function" ? getLang() === "en" : false);
   const audio = new Audio();
   audio.preload = "auto";
+  let probingAudio = false;
 
   const state = {
     tracks: [],
@@ -345,8 +346,10 @@ export function createMusicPlayer({
 
     loadedTrackKey = getTrackKey(track);
     let played = false;
+    let lastPlayErr = null;
+    probingAudio = true;
     for (const cand of candidates) {
-      if (seq !== loadSeq) return;
+      if (seq !== loadSeq) { probingAudio = false; return; }
       state.isOffline = cand.offline;
       audio.src = cand.src;
       audio.load();
@@ -354,10 +357,29 @@ export function createMusicPlayer({
         await audio.play();
         played = true;
         break;
+      } catch (err) { lastPlayErr = err; }
+    }
+    // ponytail: some Android WebViews refuse the file:// / localhost URL but can fetch+blob it.
+    if (!played && localSrc) {
+      try {
+        const res = await fetch(localSrc);
+        if (res.ok) {
+          const blob = await res.blob();
+          const blobUrl = URL.createObjectURL(blob);
+          if (seq !== loadSeq) { probingAudio = false; return; }
+          audio.src = blobUrl;
+          audio.load();
+          await audio.play();
+          played = true;
+        }
       } catch { }
     }
+    probingAudio = false;
     state.isPlaying = played;
-    if (!played) state.error = "Audio gagal diputar. Pastikan file ada di folder unduhan.";
+    if (!played) {
+      const hint = lastPlayErr?.name ? ` (${lastPlayErr.name})` : "";
+      state.error = `Audio gagal diputar${hint}. Pastikan file ada di folder unduhan.`;
+    }
     syncNativeNotification();
     notify();
   }
@@ -491,6 +513,7 @@ export function createMusicPlayer({
   });
 
   audio.addEventListener("error", () => {
+    if (probingAudio) return;
     state.isPlaying = false;
     state.error = "Gagal memutar audio (cek koneksi atau file offline).";
     syncNativeNotification();
