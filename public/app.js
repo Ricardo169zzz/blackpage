@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.7.0";
-const UI_VERSION = "1.7.6";
+const UI_VERSION = "1.7.7";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -553,6 +553,7 @@ const musicPlayer = createMusicPlayer({
   saveTrack: saveMusicTrack,
   downloadTrack: downloadMusicTrack,
   resolveOfflineMediaSrc,
+  resolveOfflineMediaBlobSrc,
   resolveOfflineThumbSrc,
   getApiBase,
   getLang,
@@ -1655,6 +1656,42 @@ async function syncScannedFolderData(scanResult) {
   musicPlayer.resetLoadedTrack?.();
   musicPlayer.refreshTracks();
   return { synced: true, addedCount, backupRestored };
+}
+
+const sessionLocalBlobUrls = new Map();
+
+async function resolveOfflineMediaBlobSrc(item) {
+  if (!item?.filename) return "";
+  if (sessionLocalBlobUrls.has(item.filename)) return sessionLocalBlobUrls.get(item.filename);
+  const cap = window.Capacitor;
+  const fs = cap?.Plugins?.Filesystem;
+  if (!cap?.isNativePlatform?.() || !fs) return "";
+  const prefs = getPrefs();
+  const subDir = item.mediaType === "audio" ? "audio" : item.mediaType === "image" ? "image" : "video";
+  const customDir = item.mediaType === "audio" ? prefs.audioFolder : prefs.videoFolder;
+  const candidates = [
+    item.localPath,
+    customDir ? `${String(customDir).replace(/\/+$/, "")}/${item.filename}` : "",
+    `Download/Blackpage/${subDir}/${item.filename}`,
+    `Download/Blackpage/${item.filename}`,
+  ].filter(Boolean);
+  for (const path of candidates) {
+    try {
+      await fs.stat({ path, directory: "EXTERNAL_STORAGE" });
+      const read = await fs.readFile({ path, directory: "EXTERNAL_STORAGE" });
+      const b64 = read?.data || "";
+      if (!b64) continue;
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const ext = String(item.filename).toLowerCase().split(".").pop();
+      const mime = ({ mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", flac: "audio/flac", aac: "audio/aac", opus: "audio/ogg" }[ext] || "application/octet-stream");
+      const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+      sessionLocalBlobUrls.set(item.filename, url);
+      return url;
+    } catch { }
+  }
+  return "";
 }
 
 async function resolveOfflineMediaSrc(item) {

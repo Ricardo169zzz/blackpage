@@ -52,6 +52,7 @@ export function createMusicPlayer({
   saveTrack,
   downloadTrack,
   resolveOfflineMediaSrc,
+  resolveOfflineMediaBlobSrc,
   resolveOfflineThumbSrc,
   getApiBase,
   getLang,
@@ -61,6 +62,22 @@ export function createMusicPlayer({
   const audio = new Audio();
   audio.preload = "auto";
   let probingAudio = false;
+
+  function playSrc(src, timeoutMs = 8000) {
+    audio.src = src;
+    audio.load();
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) { settled = true; reject(new Error("timeout")); }
+      }, timeoutMs);
+      audio.play().then(() => {
+        if (!settled) { settled = true; clearTimeout(timer); resolve(); }
+      }).catch((err) => {
+        if (!settled) { settled = true; clearTimeout(timer); reject(err); }
+      });
+    });
+  }
 
   const state = {
     tracks: [],
@@ -268,11 +285,13 @@ export function createMusicPlayer({
     );
 
     if (prevTrack) {
-      const keptIdx = state.tracks.findIndex(
-        (t) =>
-          (prevTrack.mediaUrl && t.mediaUrl === prevTrack.mediaUrl) ||
-          (prevTrack.url && t.url === prevTrack.url && t.title === prevTrack.title)
-      );
+      const prevKey = getTrackKey(prevTrack);
+      const keptIdx = state.tracks.findIndex((t) => {
+        if (prevTrack.mediaUrl && t.mediaUrl === prevTrack.mediaUrl) return true;
+        if (prevTrack.url && t.url === prevTrack.url && t.title === prevTrack.title) return true;
+        if (prevTrack.filename && t.filename === prevTrack.filename) return true;
+        return getTrackKey(t) === prevKey;
+      });
       if (keptIdx >= 0) {
         state.currentIdx = keptIdx;
       } else {
@@ -351,10 +370,8 @@ export function createMusicPlayer({
     for (const cand of candidates) {
       if (seq !== loadSeq) { probingAudio = false; return; }
       state.isOffline = cand.offline;
-      audio.src = cand.src;
-      audio.load();
       try {
-        await audio.play();
+        await playSrc(cand.src);
         played = true;
         break;
       } catch (err) { lastPlayErr = err; }
@@ -370,9 +387,18 @@ export function createMusicPlayer({
           const blob = raw.type ? raw : new Blob([raw], { type: mime });
           const blobUrl = URL.createObjectURL(blob);
           if (seq !== loadSeq) { probingAudio = false; return; }
-          audio.src = blobUrl;
-          audio.load();
-          await audio.play();
+          await playSrc(blobUrl);
+          played = true;
+        }
+      } catch (err) { lastPlayErr = err; }
+    }
+    // ponytail: native APK fallback - read via Filesystem plugin when WebView can't play local URI.
+    if (!played && typeof resolveOfflineMediaBlobSrc === "function") {
+      try {
+        const blobSrc = await resolveOfflineMediaBlobSrc(track);
+        if (blobSrc && seq === loadSeq) {
+          state.isOffline = true;
+          await playSrc(blobSrc);
           played = true;
         }
       } catch (err) { lastPlayErr = err; }

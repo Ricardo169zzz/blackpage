@@ -1,7 +1,7 @@
 {
-  "version": "1.7.6",
+  "version": "1.7.7",
   "notes": [
-    "Fix: play audio lokal NotSupportedError (blob MIME fallback)"
+    "Fix: musik lokal berhenti/tidak bisa play di tab Music (refreshTracks match filename)"
   ],
   "files": [
     {
