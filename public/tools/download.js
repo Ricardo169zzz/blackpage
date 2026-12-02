@@ -21,21 +21,22 @@ export async function cacheOfflineThumb(API_BASE, thumbUrl, thumbFilename = "") 
   const cap = window.Capacitor;
   const fs = cap?.Plugins?.Filesystem;
   if (cap?.isNativePlatform?.() && fs && thumbFilename) {
+    // ponytail: public Download/ first — DATA is wiped on uninstall, add DATA-only path when scoped storage blocks public writes.
     try {
-      await fs.mkdir({ path: "thumbs", directory: "DATA", recursive: true }).catch(() => {});
+      await fs.mkdir({ path: "Download/Blackpage/thumb", directory: "EXTERNAL_STORAGE", recursive: true }).catch(() => {});
       await fs.downloadFile({
         url: proxyUrl,
-        path: `thumbs/${thumbFilename}`,
-        directory: "DATA",
+        path: `Download/Blackpage/thumb/${thumbFilename}`,
+        directory: "EXTERNAL_STORAGE",
         recursive: true,
       });
     } catch {
       try {
-        await fs.mkdir({ path: "Download/Blackpage/thumb", directory: "EXTERNAL_STORAGE", recursive: true }).catch(() => {});
+        await fs.mkdir({ path: "thumbs", directory: "DATA", recursive: true }).catch(() => {});
         await fs.downloadFile({
           url: proxyUrl,
-          path: `Download/Blackpage/thumb/${thumbFilename}`,
-          directory: "EXTERNAL_STORAGE",
+          path: `thumbs/${thumbFilename}`,
+          directory: "DATA",
           recursive: true,
         });
       } catch {}

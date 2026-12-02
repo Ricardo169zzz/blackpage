@@ -5,6 +5,7 @@
  */
 
 import { getTrackFallbackCover } from "./music-covers.js";
+import { cacheOfflineThumb } from "./download.js";
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -1069,6 +1070,30 @@ export function createMusicPlayer({
     });
   }
 
+  const thumbRecacheDone = new Set();
+
+  async function applyLocalCover(track, img) {
+    if (!track || !img || !img.isConnected) return;
+    const apiBase = getApiBase();
+    let src = "";
+    try { src = await resolveOfflineThumbSrc(apiBase, track); } catch { }
+    if (src) {
+      if (img.isConnected) img.src = src;
+      return;
+    }
+    // ponytail: re-cache once from remote so covers survive the next uninstall; skip when offline.
+    const key = getTrackKey(track);
+    if (!track.thumbnail || thumbRecacheDone.has(key)) return;
+    thumbRecacheDone.add(key);
+    const name = track.thumbFilename || (track.filename ? `thumb_${String(track.filename).replace(/\.[^.]+$/, "")}.jpg` : "");
+    if (!name) return;
+    try {
+      await cacheOfflineThumb(apiBase, track.thumbnail, name);
+      const local = await resolveOfflineThumbSrc(apiBase, track);
+      if (local && img.isConnected) img.src = local;
+    } catch { }
+  }
+
   function bindMusicTabEvents(container) {
     if (!container) return;
     const allowBtn = container.querySelector("#musicAllowBgBtn");
@@ -1175,22 +1200,14 @@ export function createMusicPlayer({
       });
     });
 
-    const apiBase = getApiBase();
     const cur = getCurrentTrack();
     const coverImg = container.querySelector("[data-music-cover-idx]");
-    if (cur && coverImg) {
-      resolveOfflineThumbSrc(apiBase, cur).then((localThumb) => {
-        if (localThumb && coverImg.isConnected) coverImg.src = localThumb;
-      });
-    }
+    applyLocalCover(cur, coverImg);
 
     container.querySelectorAll("img.gallery-thumb[data-thumb-idx]").forEach((img) => {
       const gIdx = Number(img.dataset.thumbIdx);
       const track = state.tracks.find((t) => t.galleryIdx === gIdx);
-      if (!track) return;
-      resolveOfflineThumbSrc(apiBase, track).then((localThumb) => {
-        if (localThumb && img.isConnected) img.src = localThumb;
-      });
+      applyLocalCover(track, img);
     });
   }
 
