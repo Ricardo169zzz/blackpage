@@ -1,8 +1,8 @@
 {
-  "version": "1.7.2",
+  "version": "1.7.3",
   "notes": [
-    "Fix: cover lagu lokal hilang setelah uninstall/install",
-    "Cover disimpan di Download/Blackpage/thumb & diisi ulang otomatis"
+    "Baru: tombol unduh cover yang hilang sesuai judul lagu (butuh internet)",
+    "Cover disimpan ke Download/Blackpage/thumb"
   ],
   "files": [
     {

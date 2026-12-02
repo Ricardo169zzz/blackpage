@@ -47,6 +47,7 @@ const POPULAR_SONGS = [
 export function createMusicPlayer({
   loadGalleryItems,
   renameGalleryItem,
+  updateTrackThumb,
   saveTrack,
   downloadTrack,
   resolveOfflineMediaSrc,
@@ -661,8 +662,10 @@ export function createMusicPlayer({
       })
       .join("");
 
+    const coverNoticeHtml = `<div class="bp-cover-notice" id="musicCoverNotice" hidden></div>`;
     return `
       ${noteHtml}
+      ${coverNoticeHtml}
       ${searchBarHtml}
       ${permBanner}
       ${playerCard}
@@ -1094,6 +1097,75 @@ export function createMusicPlayer({
     } catch { }
   }
 
+  async function findMissingCovers() {
+    const apiBase = getApiBase();
+    const missing = [];
+    for (const track of state.tracks) {
+      let src = "";
+      try { src = await resolveOfflineThumbSrc(apiBase, track); } catch { }
+      if (!src) missing.push(track);
+    }
+    return missing;
+  }
+
+  async function coverForTitle(track) {
+    const q = `${track.title || ""} ${track.author || ""}`.trim();
+    if (!q) return "";
+    try {
+      const res = await fetch(`${getApiBase()}/api/spotify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ q }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.cover) return json.cover;
+    } catch { }
+    const itunesUrl = `https://itunes.apple.com/search?${new URLSearchParams({ term: q, entity: "song", limit: "1", country: "ID" }).toString()}`;
+    try {
+      const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
+      if (capHttp?.get) {
+        const itRes = await capHttp.get({ url: itunesUrl });
+        const itJson = typeof itRes?.data === "string" ? JSON.parse(itRes.data) : itRes?.data;
+        const art = itJson?.results?.[0]?.artworkUrl100;
+        if (art) return String(art).replace("100x100", "600x600");
+      } else {
+        const itRes = await fetch(itunesUrl);
+        const itJson = await itRes.json().catch(() => null);
+        const art = itJson?.results?.[0]?.artworkUrl100;
+        if (art) return String(art).replace("100x100", "600x600");
+      }
+    } catch { }
+    return "";
+  }
+
+  async function fixMissingCovers(list, noticeEl) {
+    if (!list?.length) return;
+    const apiBase = getApiBase();
+    const en = isEn();
+    let ok = 0;
+    let fail = 0;
+    for (let i = 0; i < list.length; i++) {
+      const track = list[i];
+      if (noticeEl?.isConnected) {
+        noticeEl.innerHTML = `<span>${en ? "Downloading covers" : "Mengunduh cover"} ${i + 1}/${list.length}...</span><div class="bp-sp-progress"><i style="width:${Math.round(((i + 1) / list.length) * 100)}%"></i></div>`;
+      }
+      try {
+        const cover = await coverForTitle(track);
+        if (!cover) { fail++; continue; }
+        const stem = track.filename ? String(track.filename).replace(/\.[^.]+$/, "") : `cover_${i}`;
+        const thumbName = `thumb_${stem}.jpg`;
+        await cacheOfflineThumb(apiBase, cover, thumbName);
+        if (typeof updateTrackThumb === "function") updateTrackThumb(track.galleryIdx, cover, thumbName);
+        ok++;
+      } catch { fail++; }
+    }
+    if (noticeEl?.isConnected) {
+      noticeEl.innerHTML = `<span>${en ? "Done." : "Selesai."} ${ok} ${en ? "cover(s) saved" : "cover tersimpan"}${fail ? `, ${fail} ${en ? "failed" : "gagal"}` : ""}.</span>`;
+    }
+    refreshTracks();
+    notify();
+  }
+
   function bindMusicTabEvents(container) {
     if (!container) return;
     const allowBtn = container.querySelector("#musicAllowBgBtn");
@@ -1209,6 +1281,28 @@ export function createMusicPlayer({
       const track = state.tracks.find((t) => t.galleryIdx === gIdx);
       applyLocalCover(track, img);
     });
+
+    const noticeEl = container.querySelector("#musicCoverNotice");
+    if (noticeEl) {
+      findMissingCovers().then((missing) => {
+        if (!noticeEl.isConnected || !missing.length) return;
+        const online = typeof navigator === "undefined" || navigator.onLine !== false;
+        noticeEl.hidden = false;
+        noticeEl.innerHTML = `
+          <span>${missing.length} ${isEn() ? "song(s) have no cover." : "lagu belum punya cover."} ${online ? (isEn() ? "Download now?" : "Unduh sekarang?") : (isEn() ? "Needs internet." : "Butuh internet.")}</span>
+          <span class="bp-cover-notice-actions">
+            <button type="button" class="btn btn-sm btn-primary" id="musicDownloadCoverBtn">${isEn() ? "DOWNLOAD COVERS" : "UNDUH COVER"}</button>
+            <button type="button" class="btn btn-sm" id="musicCoverSkipBtn">${isEn() ? "Later" : "Nanti"}</button>
+          </span>`;
+        noticeEl.querySelector("#musicCoverSkipBtn")?.addEventListener("click", () => { noticeEl.hidden = true; });
+        noticeEl.querySelector("#musicDownloadCoverBtn")?.addEventListener("click", (ev) => {
+          const btn = ev.currentTarget;
+          if (btn.disabled) return;
+          btn.disabled = true;
+          fixMissingCovers(missing, noticeEl);
+        });
+      });
+    }
   }
 
   function renderMiniPlayer(miniEl) {

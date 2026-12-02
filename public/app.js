@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.7.0";
-const UI_VERSION = "1.7.2";
+const UI_VERSION = "1.7.3";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -515,6 +515,14 @@ function markTrackDownloaded(idx, filename, thumbFilename) {
   }
 }
 
+function updateTrackThumb(idx, thumbnail, thumbFilename) {
+  const list = loadGalleryItems();
+  if (!list[idx]) return false;
+  if (thumbnail) list[idx].thumbnail = thumbnail;
+  if (thumbFilename) list[idx].thumbFilename = thumbFilename;
+  try { localStorage.setItem(TT_HISTORY_KEY, JSON.stringify(list)); return true; } catch { return false; }
+}
+
 async function downloadMusicTrack(track, onProgress) {
   if (!track?.mediaUrl) throw new Error("URL audio tidak tersedia");
   const apiBase = getApiBase();
@@ -532,7 +540,7 @@ async function downloadMusicTrack(track, onProgress) {
     onProgress,
   });
   if (track.thumbnail && thumbFilename) {
-    cacheOfflineThumb(apiBase, track.thumbnail, thumbFilename);
+    try { await cacheOfflineThumb(apiBase, track.thumbnail, thumbFilename); } catch { }
   }
   markTrackDownloaded(track.galleryIdx, filename, thumbFilename);
   return res;
@@ -541,6 +549,7 @@ async function downloadMusicTrack(track, onProgress) {
 const musicPlayer = createMusicPlayer({
   loadGalleryItems,
   renameGalleryItem,
+  updateTrackThumb,
   saveTrack: saveMusicTrack,
   downloadTrack: downloadMusicTrack,
   resolveOfflineMediaSrc,
