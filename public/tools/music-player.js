@@ -364,7 +364,10 @@ export function createMusicPlayer({
       try {
         const res = await fetch(localSrc);
         if (res.ok) {
-          const blob = await res.blob();
+          const raw = await res.blob();
+          const ext = String(track.filename || track.title || "").toLowerCase().split(".").pop();
+          const mime = raw.type || ({ mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg", flac: "audio/flac", aac: "audio/aac", opus: "audio/ogg" }[ext] || "audio/mpeg");
+          const blob = raw.type ? raw : new Blob([raw], { type: mime });
           const blobUrl = URL.createObjectURL(blob);
           if (seq !== loadSeq) { probingAudio = false; return; }
           audio.src = blobUrl;
@@ -372,13 +375,14 @@ export function createMusicPlayer({
           await audio.play();
           played = true;
         }
-      } catch { }
+      } catch (err) { lastPlayErr = err; }
     }
     probingAudio = false;
     state.isPlaying = played;
     if (!played) {
       const hint = lastPlayErr?.name ? ` (${lastPlayErr.name})` : "";
-      state.error = `Audio gagal diputar${hint}. Pastikan file ada di folder unduhan.`;
+      const file = track.filename || track.title || "";
+      state.error = `Audio gagal diputar${hint}${file ? ` — ${file}` : ""}. Pastikan file ada di folder unduhan.`;
     }
     syncNativeNotification();
     notify();

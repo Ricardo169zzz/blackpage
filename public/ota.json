@@ -1,8 +1,7 @@
 {
-  "version": "1.7.5",
+  "version": "1.7.6",
   "notes": [
-    "Fix: audio gagal diputar di tab Music (fallback file -> blob URL)",
-    "Cover sebelumnya sudah diperbaiki"
+    "Fix: play audio lokal NotSupportedError (blob MIME fallback)"
   ],
   "files": [
     {
