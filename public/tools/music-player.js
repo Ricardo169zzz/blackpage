@@ -23,6 +23,7 @@ function fmtTime(sec) {
 }
 
 const SPOTIFY_SVG = `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#1DB954" stroke="#141414" stroke-width="1.8"/><path d="M7.2 9.7c3.3-1 6.9-.8 9.8.7M7.8 12.6c2.7-.8 5.7-.6 8.1.6M8.5 15.3c2.1-.6 4.4-.4 6.2.5" fill="none" stroke="#141414" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const QUEUE_ORDER_KEY = "bp_music_queue_order_v1";
 const SEARCH_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.5" y2="16.5"/></svg>`;
 const PLAY_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>`;
 const PAUSE_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>`;
@@ -67,14 +68,48 @@ export function createMusicPlayer({
     currentTime: 0,
     duration: 0,
     error: "",
+    queueRev: 0,
   };
 
   let loadSeq = 0;
   let loadedTrackKey = "";
+  const stateListeners = new Set();
+
+  function subscribe(fn) {
+    if (typeof fn !== "function") return () => { };
+    stateListeners.add(fn);
+    return () => stateListeners.delete(fn);
+  }
 
   function getTrackKey(track) {
     if (!track) return "";
     return `${track.mediaUrl || ""}|${track.url || ""}|${track.filename || ""}|${track.downloadedAt || ""}`;
+  }
+
+  function readQueueOrder() {
+    try {
+      const raw = localStorage.getItem(QUEUE_ORDER_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter((k) => typeof k === "string" && k) : [];
+    } catch { return []; }
+  }
+
+  function writeQueueOrder(keys) {
+    try { localStorage.setItem(QUEUE_ORDER_KEY, JSON.stringify(keys.slice(0, 500))); } catch { }
+  }
+
+  function applyQueueOrder(tracks) {
+    const order = readQueueOrder();
+    if (!order.length) return tracks;
+    const rank = new Map(order.map((k, i) => [k, i]));
+    return tracks
+      .map((t, i) => ({ t, i, r: rank.has(getTrackKey(t)) ? rank.get(getTrackKey(t)) : i - 100000 }))
+      .sort((a, b) => a.r - b.r || a.i - b.i)
+      .map((x) => x.t);
+  }
+
+  function persistQueueOrder() {
+    writeQueueOrder(state.tracks.map(getTrackKey));
   }
 
   function getNativeBridge() {
@@ -181,11 +216,17 @@ export function createMusicPlayer({
         if (!track || (!state.isPlaying && state.currentTime === 0)) {
           bridge.stopMusicNotification?.();
         } else {
-          bridge.startMusicNotification?.(
-            track.title || "Blackpage Music",
-            track.author || "Offline Audio",
-            Boolean(state.isPlaying)
-          );
+          const title = track.title || "Blackpage Music";
+          const artist = track.author || "Offline Audio";
+          const remoteCover = getTrackCoverSrc(track);
+          const start = (coverUrl) => {
+            if (typeof bridge.startMusicNotificationWithCover === "function") {
+              bridge.startMusicNotificationWithCover(title, artist, Boolean(state.isPlaying), coverUrl || "");
+            } else {
+              bridge.startMusicNotification?.(title, artist, Boolean(state.isPlaying));
+            }
+          };
+          resolveOfflineThumbSrc(getApiBase(), track).then((localCover) => start(localCover || remoteCover)).catch(() => start(remoteCover));
         }
       } catch { }
     }
@@ -205,16 +246,22 @@ export function createMusicPlayer({
   }
 
   function notify() {
-    onStateChange?.(getSnapshot());
+    const snap = getSnapshot();
+    onStateChange?.(snap);
+    stateListeners.forEach((fn) => {
+      try { fn(snap); } catch { }
+    });
   }
 
   function refreshTracks() {
     const prevTrack = getCurrentTrack();
     const all = loadGalleryItems();
-    state.tracks = all
-      .map((item, galleryIdx) => ({ ...item, galleryIdx }))
-      .filter((item) => item.mediaType === "audio")
-      .sort((a, b) => (b.downloadedAt || 0) - (a.downloadedAt || 0));
+    state.tracks = applyQueueOrder(
+      all
+        .map((item, galleryIdx) => ({ ...item, galleryIdx }))
+        .filter((item) => item.mediaType === "audio")
+        .sort((a, b) => (b.downloadedAt || 0) - (a.downloadedAt || 0))
+    );
 
     if (prevTrack) {
       const keptIdx = state.tracks.findIndex(
@@ -348,6 +395,22 @@ export function createMusicPlayer({
     refreshTracks();
     if (!state.tracks.length) return;
     return playIndex(state.currentIdx - 1);
+  }
+
+  function reorderTrack(fromIdx, toIdx) {
+    refreshTracks();
+    const n = state.tracks.length;
+    if (fromIdx < 0 || fromIdx >= n || toIdx < 0 || toIdx >= n || fromIdx === toIdx) return;
+    const curKey = getTrackKey(getCurrentTrack());
+    const [moved] = state.tracks.splice(fromIdx, 1);
+    state.tracks.splice(toIdx, 0, moved);
+    if (curKey) {
+      const newIdx = state.tracks.findIndex((t) => getTrackKey(t) === curKey);
+      if (newIdx >= 0) state.currentIdx = newIdx;
+    }
+    state.queueRev = (state.queueRev || 0) + 1;
+    persistQueueOrder();
+    notify();
   }
 
   function pause() {
@@ -580,8 +643,8 @@ export function createMusicPlayer({
         const rowArtist = item.author?.trim() || "Audio";
 
         return `
-          <div class="bp-sp-row ${isCurrent ? "is-active" : ""}" style="--i:${Math.min(idx, 12)}">
-            <button type="button" class="bp-sp-row-main" data-play-music="${idx}">
+          <div class="bp-sp-row ${isCurrent ? "is-active" : ""}" style="--i:${Math.min(idx, 12)}" data-queue-row="${idx}">
+            <button type="button" class="bp-sp-row-main" data-open-gallery="${item.galleryIdx}" aria-label="${escapeHtml(rowTitle)}">
               <span class="bp-sp-num">${isCurrent && snap.isPlaying ? `<span class="bp-eq"><i></i><i></i><i></i></span>` : idx + 1}</span>
               ${coverHtml}
               <div class="bp-sp-row-body">
@@ -589,7 +652,9 @@ export function createMusicPlayer({
                 <span class="bp-sp-row-artist">${escapeHtml(rowArtist)}</span>
               </div>
             </button>
-            <button type="button" class="btn btn-sm bp-music-detail-btn" data-open-gallery="${item.galleryIdx}" title="Detail">•••</button>
+            <button type="button" class="bp-sp-grip" data-queue-grip="${idx}" aria-label="${en ? "Drag to reorder" : "Seret untuk ubah antrean"}" title="${en ? "Drag to reorder" : "Seret untuk ubah antrean"}">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.5"/><circle cx="11" cy="3" r="1.5"/><circle cx="5" cy="8" r="1.5"/><circle cx="11" cy="8" r="1.5"/><circle cx="5" cy="13" r="1.5"/><circle cx="11" cy="13" r="1.5"/></svg>
+            </button>
           </div>
         `;
       })
@@ -1070,9 +1135,43 @@ export function createMusicPlayer({
       });
     }
 
-    container.querySelectorAll("[data-play-music]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        playIndex(Number(btn.dataset.playMusic));
+    container.querySelectorAll("[data-queue-grip]").forEach((grip) => {
+      grip.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        e.preventDefault();
+        e.stopPropagation();
+        const row = grip.closest(".bp-sp-row");
+        const rows = [...container.querySelectorAll(".bp-sp-row")];
+        if (!row || rows.length < 2) return;
+        const fromIdx = Number(grip.dataset.queueGrip);
+        const drag = { fromIdx, startY: e.clientY, row, target: fromIdx, pointerId: e.pointerId };
+        grip.dataset.drag = "1";
+        row.classList.add("is-dragging");
+        try { grip.setPointerCapture(e.pointerId); } catch { }
+
+        const rowH = () => row.offsetHeight + 6;
+        const onMove = (ev) => {
+          if (ev.pointerId !== drag.pointerId) return;
+          const shift = Math.round((ev.clientY - drag.startY) / Math.max(24, rowH()));
+          const next = Math.max(0, Math.min(rows.length - 1, drag.fromIdx + shift));
+          if (next === drag.target) return;
+          rows.forEach((r, i) => r.classList.toggle("is-drop-target", i === next && i !== drag.fromIdx));
+          drag.target = next;
+        };
+        const finish = (ev) => {
+          if (ev && ev.pointerId !== drag.pointerId) return;
+          grip.removeEventListener("pointermove", onMove);
+          grip.removeEventListener("pointerup", finish);
+          grip.removeEventListener("pointercancel", finish);
+          delete grip.dataset.drag;
+          row.classList.remove("is-dragging");
+          rows.forEach((r) => r.classList.remove("is-drop-target"));
+          try { grip.releasePointerCapture(drag.pointerId); } catch { }
+          if (drag.target !== drag.fromIdx) reorderTrack(drag.fromIdx, drag.target);
+        };
+        grip.addEventListener("pointermove", onMove);
+        grip.addEventListener("pointerup", finish);
+        grip.addEventListener("pointercancel", finish);
       });
     });
 
@@ -1200,6 +1299,8 @@ export function createMusicPlayer({
     prev,
     pause,
     stop,
+    seekRatio,
+    subscribe,
     hasBackgroundPermission,
     requestBackgroundPermission,
     renderMusicTabHtml,

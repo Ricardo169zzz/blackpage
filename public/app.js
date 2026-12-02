@@ -13,8 +13,8 @@ const THEME_KEY = "tools_op_theme_v1";
 const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
-const APP_VERSION = "1.6.16";
-const UI_VERSION = "1.6.24";
+const APP_VERSION = "1.6.25";
+const UI_VERSION = "1.6.25";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -587,7 +587,7 @@ const musicPlayer = createMusicPlayer({
     if (activePage === "music") {
       const listEl = stageEl.querySelector("#musicPageRoot");
       if (!listEl) return;
-      const tabKey = `${snap.currentIdx}|${cur?.title || ""}|${snap.isPlaying}|${snap.shuffle}|${snap.repeat}|${snap.hasBgPerm}|${snap.isOffline}|${snap.error}|${snap.tracks.length}`;
+      const tabKey = `${snap.currentIdx}|${cur?.title || ""}|${snap.isPlaying}|${snap.shuffle}|${snap.repeat}|${snap.hasBgPerm}|${snap.isOffline}|${snap.error}|${snap.tracks.length}|${snap.queueRev || 0}`;
       if (tabKey !== lastTabRenderKey) {
         lastTabRenderKey = tabKey;
         listEl.innerHTML = musicPlayer.renderMusicTabHtml();
@@ -1704,6 +1704,11 @@ function renderGalleryDetail(idx, fromPopstate = false) {
     }).toString()}`
     : "#";
 
+  const galPlaySvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>`;
+  const galPauseSvg = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4.5" height="16" rx="1"/><rect x="13.5" y="4" width="4.5" height="16" rx="1"/></svg>`;
+  const galPrevSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="5" width="2.5" height="14"/><polygon points="20,5 9,12 20,19"/></svg>`;
+  const galNextSvg = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="4,5 15,12 4,19"/><rect x="17.5" y="5" width="2.5" height="14"/></svg>`;
+
   const playerHtml =
     mediaSrc && isImage
       ? `<img class="thumb" src="${escapeHtml(mediaSrc)}" alt="Foto" style="max-height:420px;object-fit:contain;background:var(--ink);" />`
@@ -1713,7 +1718,19 @@ function renderGalleryDetail(idx, fromPopstate = false) {
             <video class="video-preview" src="${escapeHtml(mediaSrc)}" ${thumbSrc ? `poster="${escapeHtml(thumbSrc)}"` : ""} controls autoplay playsinline preload="auto"></video>
           </div>`
         : mediaSrc && isAudio
-          ? `${thumbSrc ? `<img class="thumb" src="${escapeHtml(thumbSrc)}" alt="Sampul" />` : ""}<audio class="audio-preview" src="${escapeHtml(mediaSrc)}" controls preload="metadata"></audio>`
+          ? `${thumbSrc ? `<img class="thumb" src="${escapeHtml(thumbSrc)}" alt="Sampul" />` : ""}
+            <div class="bp-gal-audio" id="galSharedPlayer">
+              <div class="bp-gal-audio-top">
+                <span class="tag bp-gal-audio-state" id="galSharedState">PAUSED</span>
+                <span class="bp-gal-audio-time" id="galSharedTime">00:00 / 00:00</span>
+              </div>
+              <input type="range" class="bp-gal-audio-seek" id="galSharedSeek" min="0" max="1000" value="0" aria-label="Posisi lagu" />
+              <div class="bp-gal-audio-controls">
+                <button type="button" class="btn btn-sm" id="galSharedPrev" aria-label="Sebelumnya">${galPrevSvg}</button>
+                <button type="button" class="btn btn-primary bp-gal-audio-play" id="galSharedPlay" aria-label="Putar">${galPlaySvg}</button>
+                <button type="button" class="btn btn-sm" id="galSharedNext" aria-label="Berikutnya">${galNextSvg}</button>
+              </div>
+            </div>`
           : "";
 
   const hasCaption = Boolean(item.title && item.title.trim());
@@ -1764,7 +1781,6 @@ function renderGalleryDetail(idx, fromPopstate = false) {
 
   const videoWrap = stageEl.querySelector("#galVideoWrap");
   const videoEl = stageEl.querySelector("video.video-preview");
-  const audioEl = stageEl.querySelector("audio.audio-preview");
   const offlineTag = stageEl.querySelector("#galOfflineTag");
   playPageEnter();
   if (videoEl) {
@@ -1775,18 +1791,48 @@ function renderGalleryDetail(idx, fromPopstate = false) {
     videoEl.addEventListener("play", () => musicPlayer.pause());
     videoEl.play().catch(() => { });
   }
-  if (audioEl) {
-    audioEl.addEventListener("play", () => musicPlayer.pause());
+
+  const sharedPlayerEl = stageEl.querySelector("#galSharedPlayer");
+  if (sharedPlayerEl) {
+    const stateEl = stageEl.querySelector("#galSharedState");
+    const timeEl = stageEl.querySelector("#galSharedTime");
+    const seekEl = stageEl.querySelector("#galSharedSeek");
+    const playBtn = stageEl.querySelector("#galSharedPlay");
+    const queueIdx = musicPlayer.getSnapshot().tracks.findIndex((t) => t.galleryIdx === idx);
+
+    const paint = (s) => {
+      const isCur = Boolean(s.track && s.track.galleryIdx === idx);
+      const pct = isCur && s.duration > 0 ? Math.min(100, (s.currentTime / s.duration) * 100) : 0;
+      if (stateEl) stateEl.textContent = isCur ? (s.isPlaying ? "PLAYING" : "PAUSED") : "READY";
+      if (timeEl) timeEl.textContent = `${musicPlayer.fmtTime(isCur ? s.currentTime : 0)} / ${musicPlayer.fmtTime(isCur ? s.duration : 0)}`;
+      if (seekEl && document.activeElement !== seekEl) seekEl.value = String(Math.round(pct * 10));
+      if (playBtn) playBtn.innerHTML = isCur && s.isPlaying ? galPauseSvg : galPlaySvg;
+    };
+    paint(musicPlayer.getSnapshot());
+    let unsub = null;
+    unsub = musicPlayer.subscribe((s) => {
+      if (!sharedPlayerEl.isConnected) { unsub?.(); return; }
+      paint(s);
+    });
+
+    playBtn?.addEventListener("click", () => {
+      if (queueIdx < 0) return;
+      const s = musicPlayer.getSnapshot();
+      if (s.track && s.track.galleryIdx === idx) musicPlayer.togglePlay();
+      else musicPlayer.playIndex(queueIdx);
+    });
+    stageEl.querySelector("#galSharedPrev")?.addEventListener("click", () => musicPlayer.prev());
+    stageEl.querySelector("#galSharedNext")?.addEventListener("click", () => musicPlayer.next());
+    seekEl?.addEventListener("input", () => musicPlayer.seekRatio(Number(seekEl.value) / 1000));
   }
 
   resolveOfflineMediaSrc(item).then((localSrc) => {
     if (!localSrc || !stageEl.isConnected) return;
-    const mediaEl = videoEl || audioEl;
-    if (!mediaEl || !mediaEl.isConnected) return;
+    if (!videoEl || !videoEl.isConnected) return;
     if (offlineTag) offlineTag.hidden = false;
-    mediaEl.src = localSrc;
-    mediaEl.load?.();
-    if (videoEl) videoEl.play?.().catch(() => { });
+    videoEl.src = localSrc;
+    videoEl.load?.();
+    videoEl.play?.().catch(() => { });
   });
 
   resolveOfflineThumbSrc(apiBase, item).then((localThumb) => {

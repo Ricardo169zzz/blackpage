@@ -1,8 +1,9 @@
 {
-  "version": "1.6.24",
+  "version": "1.6.25",
   "notes": [
-    "Music: disc player, banner, mini-player lebih halus",
-    "Download: progress & toast UI di-upgrade, animasi smooth"
+    "Music: antrean bisa di-drag, ketuk lagu buka detail sinkron",
+    "Detail lagu sinkron dengan player utama (bug play diperbaiki)",
+    "Notif Android: cover background, heads-up, tombol interaktif (butuh APK baru)"
   ],
   "files": [
     {
