@@ -4750,42 +4750,6 @@ body.bp-has-fs-video .tool-nav {
   border-width: 0;
 }
 
-/* Missing cover notice */
-.bp-cover-notice {
-  margin-top: 10px;
-  padding: 10px;
-  background: var(--accent-soft);
-  border: 2px solid var(--ink);
-  box-shadow: 3px 3px 0 var(--ink);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.74rem;
-  font-weight: 700;
-  line-height: 1.35;
-  animation: bpPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.bp-cover-notice[hidden] {
-  display: none;
-}
-
-.bp-cover-notice-actions {
-  display: flex;
-  gap: 6px;
-  flex: 0 0 auto;
-}
-
-.bp-cover-notice .bp-sp-progress {
-  flex: 1 1 100%;
-}
-
-.tag.is-online-tag {
-  background: #F2B705;
-  color: #141414;
-}
 
 .tag.is-offline-tag {
   background: #1DB954;

@@ -6,6 +6,7 @@
 
 import { getTrackFallbackCover } from "./music-covers.js";
 import { cacheOfflineThumb } from "./download.js";
+import { PLACEHOLDER_ARTIST, cleanSongTitle, pickBestCover, titleMatchScore } from "./cover-match.mjs";
 
 function escapeHtml(str) {
   return String(str ?? "")
@@ -321,24 +322,21 @@ export function createMusicPlayer({
     state.duration = 0;
     notify();
 
-    let src = "";
-    try {
-      src = await resolveOfflineMediaSrc(track);
-      if (src) state.isOffline = true;
-    } catch { }
+    let localSrc = "";
+    try { localSrc = await resolveOfflineMediaSrc(track); } catch { }
     if (seq !== loadSeq) return;
 
-    if (!src && track.mediaUrl) {
+    const candidates = [];
+    if (localSrc) candidates.push({ src: localSrc, offline: true });
+    if (track.mediaUrl) {
       const rawUrl = String(track.mediaUrl);
-      if (/^(blob:|data:|capacitor:|file:|https?:\/\/localhost[:/])/i.test(rawUrl)) {
-        src = rawUrl;
-      } else {
-        const apiBase = getApiBase();
-        src = `${apiBase}/api/media?${new URLSearchParams({ url: rawUrl }).toString()}`;
-      }
+      const remote = /^(blob:|data:|capacitor:|file:|https?:\/\/localhost[:/])/i.test(rawUrl)
+        ? rawUrl
+        : `${getApiBase()}/api/media?${new URLSearchParams({ url: rawUrl }).toString()}`;
+      if (remote && remote !== localSrc) candidates.push({ src: remote, offline: false });
     }
 
-    if (!src) {
+    if (!candidates.length) {
       state.error = "Sumber audio tidak tersedia.";
       state.isPlaying = false;
       notify();
@@ -346,17 +344,20 @@ export function createMusicPlayer({
     }
 
     loadedTrackKey = getTrackKey(track);
-    audio.src = src;
-    audio.load();
-    try {
-      await audio.play();
-      state.isPlaying = true;
-    } catch {
-      state.isPlaying = false;
-      state.error = state.isOffline
-        ? "File audio lokal gagal diputar."
-        : "Audio gagal diputar. Pastikan file ada di folder unduhan.";
+    let played = false;
+    for (const cand of candidates) {
+      if (seq !== loadSeq) return;
+      state.isOffline = cand.offline;
+      audio.src = cand.src;
+      audio.load();
+      try {
+        await audio.play();
+        played = true;
+        break;
+      } catch { }
     }
+    state.isPlaying = played;
+    if (!played) state.error = "Audio gagal diputar. Pastikan file ada di folder unduhan.";
     syncNativeNotification();
     notify();
   }
@@ -372,7 +373,8 @@ export function createMusicPlayer({
       return playIndex(state.currentIdx);
     }
     if (audio.paused) {
-      audio.play().catch(() => { });
+      // ponytail: retry through playIndex (local -> remote fallback) when the cached src is dead.
+      audio.play().catch(() => playIndex(state.currentIdx));
     } else {
       audio.pause();
     }
@@ -1109,7 +1111,10 @@ export function createMusicPlayer({
   }
 
   async function coverForTitle(track) {
-    const q = `${track.title || ""} ${track.author || ""}`.trim();
+    const title = cleanSongTitle(track.title);
+    const authorRaw = String(track.author || "").trim();
+    const author = PLACEHOLDER_ARTIST.test(authorRaw) ? "" : authorRaw;
+    const q = [title, author].filter(Boolean).join(" ").trim();
     if (!q) return "";
     try {
       const res = await fetch(`${getApiBase()}/api/spotify`, {
@@ -1118,22 +1123,21 @@ export function createMusicPlayer({
         body: JSON.stringify({ q }),
       });
       const json = await res.json().catch(() => null);
-      if (res.ok && json?.cover) return json.cover;
+      if (res.ok && json?.cover && titleMatchScore(title, json.title) >= 0.5) return json.cover;
     } catch { }
-    const itunesUrl = `https://itunes.apple.com/search?${new URLSearchParams({ term: q, entity: "song", limit: "1", country: "ID" }).toString()}`;
+    const itunesUrl = `https://itunes.apple.com/search?${new URLSearchParams({ term: q, entity: "song", media: "music", limit: "5", country: "ID" }).toString()}`;
     try {
       const capHttp = window.Capacitor?.Plugins?.CapacitorHttp;
+      let itJson = null;
       if (capHttp?.get) {
         const itRes = await capHttp.get({ url: itunesUrl });
-        const itJson = typeof itRes?.data === "string" ? JSON.parse(itRes.data) : itRes?.data;
-        const art = itJson?.results?.[0]?.artworkUrl100;
-        if (art) return String(art).replace("100x100", "600x600");
+        itJson = typeof itRes?.data === "string" ? JSON.parse(itRes.data) : itRes?.data;
       } else {
         const itRes = await fetch(itunesUrl);
-        const itJson = await itRes.json().catch(() => null);
-        const art = itJson?.results?.[0]?.artworkUrl100;
-        if (art) return String(art).replace("100x100", "600x600");
+        itJson = await itRes.json().catch(() => null);
       }
+      const cover = pickBestCover(itJson?.results, title, author);
+      if (cover) return cover;
     } catch { }
     return "";
   }
@@ -1163,6 +1167,7 @@ export function createMusicPlayer({
       noticeEl.innerHTML = `<span>${en ? "Done." : "Selesai."} ${ok} ${en ? "cover(s) saved" : "cover tersimpan"}${fail ? `, ${fail} ${en ? "failed" : "gagal"}` : ""}.</span>`;
     }
     refreshTracks();
+    state.queueRev = (state.queueRev || 0) + 1;
     notify();
   }
 

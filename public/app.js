@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.7.0";
-const UI_VERSION = "1.7.3";
+const UI_VERSION = "1.7.4";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -1681,7 +1681,9 @@ async function resolveOfflineMediaSrc(item) {
       const uri = res?.uri || "";
       if (!uri) continue;
       const converted = typeof cap.convertFileSrc === "function" ? cap.convertFileSrc(uri) : uri;
-      return converted.replace(/#/g, "%23").replace(/\?/g, "%3F");
+      const safe = converted.replace(/#/g, "%23").replace(/\?/g, "%3F");
+      if (item.filename) sessionLocalMediaUrls.set(item.filename, safe);
+      return safe;
     } catch { }
   }
   return "";

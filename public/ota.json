@@ -1,8 +1,9 @@
 {
-  "version": "1.7.3",
+  "version": "1.7.4",
   "notes": [
-    "Baru: tombol unduh cover yang hilang sesuai judul lagu (butuh internet)",
-    "Cover disimpan ke Download/Blackpage/thumb"
+    "Fix: play di tab Music gagal (fallback file lokal -> remote)",
+    "Fix: cover tidak sesuai judul (pencocokan judul & buang artis placeholder)",
+    "Cover baru langsung muncul tanpa restart aplikasi"
   ],
   "files": [
     {
@@ -52,6 +53,9 @@
     },
     {
       "path": "tools/comic.js"
+    },
+    {
+      "path": "tools/cover-match.mjs"
     },
     {
       "path": "tools/download.js"
