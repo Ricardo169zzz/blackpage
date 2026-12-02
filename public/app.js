@@ -13,8 +13,8 @@ const THEME_KEY = "tools_op_theme_v1";
 const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
-const APP_VERSION = "1.6.25";
-const UI_VERSION = "1.6.25";
+const APP_VERSION = "1.7.0";
+const UI_VERSION = "1.7.0";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {

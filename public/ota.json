@@ -1,9 +1,9 @@
 {
-  "version": "1.6.25",
+  "version": "1.7.0",
   "notes": [
     "Music: antrean bisa di-drag, ketuk lagu buka detail sinkron",
-    "Detail lagu sinkron dengan player utama (bug play diperbaiki)",
-    "Notif Android: cover background, heads-up, tombol interaktif (butuh APK baru)"
+    "Detail lagu sinkron dengan player utama",
+    "Notif Android baru: cover lagu, tombol prev/play/next, lebih stabil"
   ],
   "files": [
     {
