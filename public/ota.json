@@ -1,7 +1,8 @@
 {
-  "version": "1.6.23",
+  "version": "1.6.24",
   "notes": [
-    "Rapikan tombol aksi multi-select Music"
+    "Music: disc player, banner, mini-player lebih halus",
+    "Download: progress & toast UI di-upgrade, animasi smooth"
   ],
   "files": [
     {

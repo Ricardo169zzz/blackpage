@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.6.16";
-const UI_VERSION = "1.6.23";
+const UI_VERSION = "1.6.24";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -423,10 +423,10 @@ function collapseToCircle() {
   if (!miniPlayerEl || miniPlayerEl.hidden) return;
   if (!miniCirclePos) miniCirclePos = getDefaultCirclePos();
   const { w, h } = getShellSize();
-  const x = Math.max(8, Math.min(w - 50, miniCirclePos.x));
-  const y = Math.max(58, Math.min(h - 60, miniCirclePos.y));
+  const x = Math.max(8, Math.min(w - 54, miniCirclePos.x));
+  const y = Math.max(58, Math.min(h - 64, miniCirclePos.y));
   miniCirclePos = { x, y };
-  const isLeft = x + 21 < w / 2;
+  const isLeft = x + 23 < w / 2;
   miniPlayerEl.classList.toggle("from-left", isLeft);
   miniPlayerEl.classList.add("is-circle");
   miniPlayerEl.style.left = `${x}px`;
@@ -446,11 +446,11 @@ function expandMiniBanner() {
   if (!miniCirclePos) miniCirclePos = getDefaultCirclePos();
   const { w, h } = getShellSize();
   const bannerW = Math.min(336, Math.max(240, w - 24));
-  const isLeft = miniCirclePos.x + 21 < w / 2;
+  const isLeft = miniCirclePos.x + 23 < w / 2;
   const bannerLeft = isLeft
     ? Math.max(12, Math.min(miniCirclePos.x, w - bannerW - 12))
-    : Math.max(12, Math.min(miniCirclePos.x + 42 - bannerW, w - bannerW - 12));
-  const bannerTop = Math.max(58, Math.min(miniCirclePos.y - 4, h - 66));
+    : Math.max(12, Math.min(miniCirclePos.x + 46 - bannerW, w - bannerW - 12));
+  const bannerTop = Math.max(58, Math.min(miniCirclePos.y - 4, h - 70));
 
   miniPlayerEl.classList.toggle("from-left", isLeft);
   miniPlayerEl.classList.remove("is-circle", "is-idle");
@@ -655,8 +655,8 @@ if (miniPlayerEl) {
     const nextLeft = Math.max(minLeft, Math.min(maxLeft, dragState.origLeft + dx));
     const nextTop = Math.max(minTop, Math.min(maxTop, dragState.origTop + dy));
     miniCirclePos = {
-      x: Math.max(8, Math.min(dragState.shellW - 50, nextLeft + (dragState.isCircle ? 0 : dragState.rectLeftOffset))),
-      y: Math.max(58, Math.min(dragState.shellH - 60, nextTop + (dragState.isCircle ? 0 : dragState.rectTopOffset + 4))),
+      x: Math.max(8, Math.min(dragState.shellW - 54, nextLeft + (dragState.isCircle ? 0 : dragState.rectLeftOffset))),
+      y: Math.max(58, Math.min(dragState.shellH - 64, nextTop + (dragState.isCircle ? 0 : dragState.rectTopOffset + 4))),
     };
     miniPlayerEl.classList.remove("is-idle");
     miniPlayerEl.style.left = `${nextLeft}px`;

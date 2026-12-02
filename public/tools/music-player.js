@@ -514,15 +514,19 @@ export function createMusicPlayer({
 
     const playerCard = cur
       ? `
-        <div class="bp-spotify-hero">
+        <div class="bp-spotify-hero ${snap.isPlaying ? "is-playing" : "is-paused"}">
           <div class="bp-spotify-top">
-            <div class="bp-spotify-art-wrap ${snap.isPlaying ? "is-playing" : ""}">
-              <img class="bp-spotify-art" src="${escapeHtml(curThumb)}" alt="Cover" data-music-cover-idx="${cur.galleryIdx}" onerror="this.onerror=null;this.src='${escapeHtml(curFallback)}';" />
+            <div class="bp-disc-stage">
+              <div class="bp-spotify-art-wrap bp-disc ${snap.isPlaying ? "is-playing" : ""}">
+                <img class="bp-spotify-art" src="${escapeHtml(curThumb)}" alt="Cover" data-music-cover-idx="${cur.galleryIdx}" onerror="this.onerror=null;this.src='${escapeHtml(curFallback)}';" />
+                <span class="bp-disc-groove" aria-hidden="true"></span>
+                <span class="bp-disc-spindle" aria-hidden="true"></span>
+              </div>
             </div>
             <div class="bp-spotify-meta">
               <div class="bp-music-badges">
                 <span class="tag ${isSavedOffline ? "is-offline-tag" : "is-online-tag"}">${isSavedOffline ? (en ? "OFFLINE READY" : "OFFLINE SIAP") : "ONLINE"}</span>
-                <span class="tag">${snap.isPlaying ? (en ? "PLAYING" : "MEMUTAR") : (en ? "PAUSED" : "JEDA")}</span>
+                <span class="tag bp-music-state-tag">${snap.isPlaying ? (en ? "PLAYING" : "MEMUTAR") : (en ? "PAUSED" : "JEDA")}</span>
               </div>
               <div class="bp-spotify-title-row">
                 <strong class="bp-spotify-title">${escapeHtml(curTitle)}</strong>
@@ -542,7 +546,9 @@ export function createMusicPlayer({
           ${snap.error ? `<div class="alert alert-error" style="margin-top:8px;">${escapeHtml(snap.error)}</div>` : ""}
 
           <div class="bp-music-seek-wrap">
-            <input type="range" class="bp-music-seek" id="musicSeekInput" min="0" max="1000" value="${Math.round(pct * 10)}" aria-label="${en ? "Track position" : "Posisi lagu"}" />
+            <div class="bp-music-seek-track">
+              <input type="range" class="bp-music-seek" id="musicSeekInput" min="0" max="1000" value="${Math.round(pct * 10)}" aria-label="${en ? "Track position" : "Posisi lagu"}" />
+            </div>
             <div class="bp-music-times">
               <span id="musicCurTime">${fmtTime(snap.currentTime)}</span>
               <span id="musicDurTime">${fmtTime(snap.duration)}</span>
@@ -1096,6 +1102,7 @@ export function createMusicPlayer({
     if (!cur) {
       miniEl.hidden = true;
       miniEl.innerHTML = "";
+      miniEl.dataset.trackKey = "";
       return;
     }
     miniEl.hidden = false;
@@ -1105,37 +1112,71 @@ export function createMusicPlayer({
     const fallbackUri = getTrackFallbackCover(cur);
     const titleText = cur.title?.trim() || cur.author?.trim() || "Blackpage Music";
     const artistText = cur.author?.trim() || "Audio";
+    const trackKey = getTrackKey(cur);
+    const ringC = 119.38;
+    const ringOffset = (ringC * (1 - pct / 100)).toFixed(2);
 
-    miniEl.innerHTML = `
-      <div class="bp-mini-banner-view">
-        <div class="bp-mini-progress" style="transform:scaleX(${(pct / 100).toFixed(3)})"></div>
-        <button type="button" class="bp-mini-info" id="miniOpenMusicBtn">
-          <img class="bp-mini-thumb" src="${escapeHtml(thumb)}" alt="" onerror="this.onerror=null;this.src='${escapeHtml(fallbackUri)}';" />
-          <div class="bp-mini-meta">
-            <strong>${escapeHtml(titleText)}</strong>
-            <span>${escapeHtml(artistText)} • ${snap.isOffline ? "OFFLINE" : "STREAM"}</span>
+    const build = () => {
+      miniEl.innerHTML = `
+        <div class="bp-mini-banner-view">
+          <div class="bp-mini-progress" style="transform:scaleX(${(pct / 100).toFixed(3)})"></div>
+          <button type="button" class="bp-mini-info" id="miniOpenMusicBtn">
+            <img class="bp-mini-thumb" src="${escapeHtml(thumb)}" alt="" onerror="this.onerror=null;this.src='${escapeHtml(fallbackUri)}';" />
+            <div class="bp-mini-meta">
+              <strong>${escapeHtml(titleText)}</strong>
+              <span>${escapeHtml(artistText)} • ${snap.isOffline ? "OFFLINE" : "STREAM"}</span>
+            </div>
+          </button>
+          <div class="bp-mini-actions">
+            <button type="button" class="btn btn-sm btn-primary bp-mini-svg-btn" id="miniPlayBtn" aria-label="Play/Pause">${snap.isPlaying ? PAUSE_ICON_SVG : PLAY_ICON_SVG}</button>
+            <button type="button" class="btn btn-sm bp-mini-svg-btn" id="miniNextBtn" aria-label="Next">${NEXT_ICON_SVG}</button>
+            <button type="button" class="btn btn-sm bp-mini-svg-btn" id="miniCloseBtn" title="Tutup" aria-label="Close">${CLOSE_ICON_SVG}</button>
           </div>
-        </button>
-        <div class="bp-mini-actions">
-          <button type="button" class="btn btn-sm btn-primary bp-mini-svg-btn" id="miniPlayBtn" aria-label="Play/Pause">${snap.isPlaying ? PAUSE_ICON_SVG : PLAY_ICON_SVG}</button>
-          <button type="button" class="btn btn-sm bp-mini-svg-btn" id="miniNextBtn" aria-label="Next">${NEXT_ICON_SVG}</button>
-          <button type="button" class="btn btn-sm bp-mini-svg-btn" id="miniCloseBtn" title="Tutup" aria-label="Close">${CLOSE_ICON_SVG}</button>
         </div>
-      </div>
-      <div class="bp-mini-circle-view" aria-label="Musik sedang diputar">
-        <img class="bp-mini-circle-img ${snap.isPlaying ? "is-spinning" : ""}" src="${escapeHtml(thumb)}" alt="" onerror="this.onerror=null;this.src='${escapeHtml(fallbackUri)}';" />
-        <span class="bp-mini-circle-dot">${snap.isPlaying ? CIRCLE_EQ_SVG : CIRCLE_PAUSE_SVG}</span>
-      </div>
-    `;
+        <div class="bp-mini-circle-view" aria-label="Musik sedang diputar">
+          <svg class="bp-mini-ring" viewBox="0 0 44 44" aria-hidden="true">
+            <circle class="bp-mini-ring-track" cx="22" cy="22" r="19"></circle>
+            <circle class="bp-mini-ring-fill" cx="22" cy="22" r="19" style="stroke-dasharray:${ringC};stroke-dashoffset:${ringOffset}"></circle>
+          </svg>
+          <span class="bp-mini-disc">
+            <img class="bp-mini-circle-img ${snap.isPlaying ? "is-spinning" : ""}" src="${escapeHtml(thumb)}" alt="" onerror="this.onerror=null;this.src='${escapeHtml(fallbackUri)}';" />
+            <span class="bp-mini-spindle" aria-hidden="true"></span>
+          </span>
+          <span class="bp-mini-circle-dot">${snap.isPlaying ? CIRCLE_EQ_SVG : CIRCLE_PAUSE_SVG}</span>
+        </div>
+      `;
+      miniEl.dataset.trackKey = trackKey;
+      miniEl.dataset.playing = snap.isPlaying ? "1" : "0";
+    };
+
+    if (!miniEl.querySelector(".bp-mini-banner-view") || miniEl.dataset.trackKey !== trackKey) {
+      build();
+    } else {
+      const prog = miniEl.querySelector(".bp-mini-progress");
+      if (prog) prog.style.transform = `scaleX(${(pct / 100).toFixed(3)})`;
+      const title = miniEl.querySelector(".bp-mini-meta strong");
+      const sub = miniEl.querySelector(".bp-mini-meta span");
+      if (title) title.textContent = titleText;
+      if (sub) sub.textContent = `${artistText} • ${snap.isOffline ? "OFFLINE" : "STREAM"}`;
+      const playBtn = miniEl.querySelector("#miniPlayBtn");
+      if (playBtn) playBtn.innerHTML = snap.isPlaying ? PAUSE_ICON_SVG : PLAY_ICON_SVG;
+      const cImg = miniEl.querySelector(".bp-mini-circle-img");
+      if (cImg) cImg.classList.toggle("is-spinning", snap.isPlaying);
+      const dot = miniEl.querySelector(".bp-mini-circle-dot");
+      if (dot) dot.innerHTML = snap.isPlaying ? CIRCLE_EQ_SVG : CIRCLE_PAUSE_SVG;
+      const ring = miniEl.querySelector(".bp-mini-ring-fill");
+      if (ring) ring.style.strokeDashoffset = ringOffset;
+      miniEl.dataset.playing = snap.isPlaying ? "1" : "0";
+    }
 
     resolveOfflineThumbSrc(apiBase, cur).then((localThumb) => {
       if (!localThumb || !miniEl.isConnected) return;
       const latest = getCurrentTrack();
-      if (!latest || latest.galleryIdx !== cur.galleryIdx) return;
+      if (!latest || getTrackKey(latest) !== trackKey) return;
       const miniThumb = miniEl.querySelector(".bp-mini-thumb");
       const circleImg = miniEl.querySelector(".bp-mini-circle-img");
-      if (miniThumb) miniThumb.src = localThumb;
-      if (circleImg) circleImg.src = localThumb;
+      if (miniThumb && miniThumb.getAttribute("src") !== localThumb) miniThumb.src = localThumb;
+      if (circleImg && circleImg.getAttribute("src") !== localThumb) circleImg.src = localThumb;
     });
   }
 

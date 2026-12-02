@@ -109,25 +109,30 @@ function escapeAttr(str) {
 }
 
 export function renderProgressHtml({ label = "Mengunduh...", percent = null, bytes = 0, total = 0 } = {}) {
+  const pct = typeof percent === "number" ? Math.max(0, Math.min(100, percent)) : null;
   const pctText =
-    typeof percent === "number"
-      ? `${percent}%`
+    pct !== null
+      ? `${pct}%`
       : bytes > 0
         ? `${(bytes / (1024 * 1024)).toFixed(1)} MB`
         : "...";
-  const isIndet = typeof percent !== "number";
-  const widthStyle = isIndet ? "" : `style="width:${Math.max(0, Math.min(100, percent))}%"`;
-  const totalText = total > 0 ? ` (${(bytes / (1024 * 1024)).toFixed(1)}/${(total / (1024 * 1024)).toFixed(1)} MB)` : "";
+  const isIndet = pct === null;
+  const widthStyle = isIndet ? "" : `style="width:${pct}%"`;
+  const totalText = total > 0 ? `${(bytes / (1024 * 1024)).toFixed(1)} / ${(total / (1024 * 1024)).toFixed(1)} MB` : (bytes > 0 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : "");
 
   return `
-    <div class="dl-progress-wrap">
+    <div class="dl-progress-wrap ${isIndet ? "is-indet" : ""}">
       <div class="dl-progress-meta">
-        <span>${escapeAttr(label)}${escapeAttr(totalText)}</span>
-        <span>${escapeAttr(pctText)}</span>
+        <div class="dl-progress-label">
+          <span class="dl-progress-dot" aria-hidden="true"></span>
+          <span class="dl-progress-name">${escapeAttr(label)}</span>
+        </div>
+        <span class="dl-progress-pct">${escapeAttr(pctText)}</span>
       </div>
-      <div class="dl-progress-bar">
+      <div class="dl-progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" ${pct !== null ? `aria-valuenow="${pct}"` : ""}>
         <div class="dl-progress-fill ${isIndet ? "indeterminate" : ""}" ${widthStyle}></div>
       </div>
+      ${totalText ? `<div class="dl-progress-sub">${escapeAttr(totalText)}</div>` : ""}
     </div>
   `;
 }
