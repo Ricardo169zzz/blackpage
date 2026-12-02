@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.7.0";
-const UI_VERSION = "1.7.0";
+const UI_VERSION = "1.7.1";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -1717,8 +1717,8 @@ function renderGalleryDetail(idx, fromPopstate = false) {
             <div class="video-loader">MEMUAT VIDEO...</div>
             <video class="video-preview" src="${escapeHtml(mediaSrc)}" ${thumbSrc ? `poster="${escapeHtml(thumbSrc)}"` : ""} controls autoplay playsinline preload="auto"></video>
           </div>`
-        : mediaSrc && isAudio
-          ? `${thumbSrc ? `<img class="thumb" src="${escapeHtml(thumbSrc)}" alt="Sampul" />` : ""}
+        : isAudio
+          ? `<img class="thumb bp-gal-thumb" src="${escapeHtml(thumbSrc)}" alt="Sampul" ${thumbSrc ? "" : "hidden"} />
             <div class="bp-gal-audio" id="galSharedPlayer">
               <div class="bp-gal-audio-top">
                 <span class="tag bp-gal-audio-state" id="galSharedState">PAUSED</span>
@@ -1772,7 +1772,7 @@ function renderGalleryDetail(idx, fromPopstate = false) {
         <div id="galFeedback"></div>
 
         <div class="dl-list">
-          <button type="button" class="btn btn-success" id="galDownloadBtn">Unduh Lagi</button>
+          ${item.mediaUrl ? `<button type="button" class="btn btn-success" id="galDownloadBtn">Unduh Lagi</button>` : ""}
           <button type="button" class="btn" id="galDeleteBtn">${isAudio ? (isEn ? "Delete from Music" : "Hapus dari Music") : (isEn ? "Delete from Gallery" : "Hapus dari Galeri")}</button>
         </div>
       </div>
@@ -1828,8 +1828,8 @@ function renderGalleryDetail(idx, fromPopstate = false) {
 
   resolveOfflineMediaSrc(item).then((localSrc) => {
     if (!localSrc || !stageEl.isConnected) return;
-    if (!videoEl || !videoEl.isConnected) return;
     if (offlineTag) offlineTag.hidden = false;
+    if (!videoEl || !videoEl.isConnected) return;
     videoEl.src = localSrc;
     videoEl.load?.();
     videoEl.play?.().catch(() => { });
@@ -1838,7 +1838,10 @@ function renderGalleryDetail(idx, fromPopstate = false) {
   resolveOfflineThumbSrc(apiBase, item).then((localThumb) => {
     if (!localThumb || !stageEl.isConnected) return;
     const thumbImg = stageEl.querySelector(".result-card img.thumb");
-    if (thumbImg) thumbImg.src = localThumb;
+    if (thumbImg) {
+      thumbImg.src = localThumb;
+      thumbImg.hidden = false;
+    }
     if (videoEl) videoEl.poster = localThumb;
   });
 

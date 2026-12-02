@@ -1,9 +1,8 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.1",
   "notes": [
-    "Music: antrean bisa di-drag, ketuk lagu buka detail sinkron",
-    "Detail lagu sinkron dengan player utama",
-    "Notif Android baru: cover lagu, tombol prev/play/next, lebih stabil"
+    "Fix: tombol play di halaman detail lagu hilang setelah reinstall",
+    "Lagu hasil scan ulang sekarang bisa diputar lagi"
   ],
   "files": [
     {
