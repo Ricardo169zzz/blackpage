@@ -2309,32 +2309,33 @@ body.bp-has-fs-video .tool-nav {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 14px 16px;
-  background: var(--surface);
+  padding: 14px 4px;
+  background: transparent;
   color: var(--ink);
-  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
-  border-radius: 16px;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  border-radius: 0;
   font-family: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 0.2s var(--ease), border-color 0.2s var(--ease), box-shadow 0.2s var(--ease), background-color 0.2s var(--ease);
-  box-shadow: 0 1px 2px rgba(20,20,22,0.02);
+  transition: transform 0.2s var(--ease), background-color 0.2s var(--ease), border-color 0.2s var(--ease);
+  box-shadow: none;
   animation: bpSettingsIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(var(--stagger, 0) * 55ms);
 }
 
 [data-theme="dark"] .bp-settings-item {
-  box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+  box-shadow: none;
 }
 
 .bp-settings-item:hover {
-  border-color: color-mix(in srgb, var(--ink) 16%, transparent);
-  box-shadow: 0 4px 16px rgba(20,20,22,0.06);
-  transform: translateY(-1px);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+  border-bottom-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  transform: translateX(2px);
 }
 
 [data-theme="dark"] .bp-settings-item:hover {
-  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  box-shadow: none;
 }
 
 .bp-settings-item:active {
@@ -2504,13 +2505,13 @@ body.bp-has-fs-video .tool-nav {
 }
 
 .bp-settings-detail-body .setting-group {
-  padding: 18px;
-  background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
-  border-radius: 18px;
-  box-shadow: 0 1px 2px rgba(20,20,22,0.02);
-  margin-bottom: 14px;
-  gap: 12px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  margin-bottom: 28px;
+  gap: 10px;
   animation: bpSettingsIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
@@ -2519,7 +2520,7 @@ body.bp-has-fs-video .tool-nav {
 .bp-settings-detail-body .setting-group:nth-child(4) { animation-delay: 120ms; }
 
 [data-theme="dark"] .bp-settings-detail-body .setting-group {
-  box-shadow: 0 1px 2px rgba(0,0,0,0.15);
+  box-shadow: none;
 }
 
 .bp-settings-detail-body .field-label {
@@ -2544,10 +2545,10 @@ body.bp-has-fs-video .tool-nav {
 
 .bp-settings-detail-body .bp-about-list {
   gap: 0;
-  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
-  border-radius: 14px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--surface) 60%, var(--bg));
+  border: none;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
 }
 
 .bp-settings-detail-body .bp-about-row {
@@ -8580,3 +8581,5 @@ body.bp-has-fs-video .tool-nav {
 [data-theme="dark"] .bp-settings-detail .btn:hover{box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .bp-settings-detail .alert{border-radius:12px;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent)}
 .bp-settings-detail .path-info{margin-bottom:0}
+
+.bp-settings-item:last-child{border-bottom:none}

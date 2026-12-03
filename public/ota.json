@@ -1,7 +1,7 @@
 {
-  "version": "1.7.8",
+  "version": "1.7.9",
   "notes": [
-    "Redesign tab Settings: clean premium, layout & interaksi lebih halus"
+    "Settings: hapus garis/card container, menyatu dengan background"
   ],
   "files": [
     {
