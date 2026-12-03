@@ -102,10 +102,10 @@ body::before {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  background: var(--surface);
-  border: var(--border);
-  box-shadow: var(--shadow-ink);
-  padding: 9px 12px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 9px 4px;
 }
 
 .brand {
@@ -211,10 +211,10 @@ body::before {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 2px;
-  background: var(--surface);
-  border: var(--border);
-  box-shadow: var(--shadow-ink);
-  padding: 4px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 4px 0;
 }
 
 .nav-btn {

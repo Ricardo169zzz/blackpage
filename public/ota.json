@@ -1,7 +1,7 @@
 {
-  "version": "1.7.9",
+  "version": "1.7.10",
   "notes": [
-    "Settings: hapus garis/card container, menyatu dengan background"
+    "UI: hapus garis border topbar/nav agar menyatu dengan background"
   ],
   "files": [
     {
