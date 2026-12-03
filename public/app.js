@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.7.0";
-const UI_VERSION = "1.7.7";
+const UI_VERSION = "1.7.8";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -1996,31 +1996,46 @@ function renderSettings(fromPopstate = false) {
   renderNav();
   stageEl.classList.remove("stage-split");
 
-  const menuHtml = SETTINGS_SECTIONS.map((s) => {
+  const isEn = getLang() === "en";
+  const menuIcons = {
+    umum: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><path d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 0 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2 1 1 0 0 0-.6.9V20a2 2 0 0 1-4 0v-.1a1 1 0 0 0-.7-.9 1 1 0 0 0-1.1.2l-.1.1a2 2 0 0 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1 1 1 0 0 0-.9-.6H4a2 2 0 0 1 0-4h.1a1 1 0 0 0 .9-.7 1 1 0 0 0-.2-1.1l-.1-.1a2 2 0 0 1 2.8-2.8l.1.1a1 1 0 0 0 1.1.2h.1a1 1 0 0 0 .6-.9V4a2 2 0 0 1 4 0v.1a1 1 0 0 0 .6.9 1 1 0 0 0 1.1-.2l.1-.1a2 2 0 0 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1v.1a1 1 0 0 0 .9.6H20a2 2 0 0 1 0 4h-.1a1 1 0 0 0-.9.6z"/></svg>`,
+    tampilan: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.22 4.22l1.77 1.77M17.95 17.95l1.83 1.83M2 12h2.5M19.5 12H22M4.22 19.78l1.77-1.77M17.95 6.05l1.83-1.83"/></svg>`,
+    penyimpanan: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v7c0 1.66 3.13 3 7 3s7-1.34 7-3V5"/><path d="M5 12v7c0 1.66 3.13 3 7 3s7-1.34 7-3v-7"/></svg>`,
+    backup: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 16.5a4.5 4.5 0 0 0-1.5-8.74A6 6 0 0 0 6.7 6.03 4.5 4.5 0 0 0 7 15h13z"/><path d="M12 12v7m0 0l-2.5-2.5M12 19l2.5-2.5"/></svg>`,
+    tentang: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><circle cx="12" cy="8.5" r=".7" fill="currentColor" stroke="none"/></svg>`,
+  };
+
+  const menuHtml = SETTINGS_SECTIONS.map((s, idx) => {
     const { title, desc } = getSectionText(s);
+    const icon = menuIcons[s.id] || `<span>${s.num}</span>`;
     return `
-      <button type="button" class="tool-card" data-open-setting="${s.id}">
-        <span class="tool-icon">${s.num}</span>
-        <div class="tool-card-body">
-          <div class="tool-card-top">
-            <h3 class="tool-card-title">${escapeHtml(title)}</h3>
-          </div>
-          <p class="tool-card-desc">${escapeHtml(desc)}</p>
-        </div>
-        <span class="tool-arrow" aria-hidden="true">→</span>
+      <button type="button" class="bp-settings-item" data-open-setting="${s.id}" style="--stagger:${idx}">
+        <span class="bp-settings-item-icon" aria-hidden="true">${icon}</span>
+        <span class="bp-settings-item-body">
+          <span class="bp-settings-item-title">${escapeHtml(title)}</span>
+          <span class="bp-settings-item-desc">${escapeHtml(desc)}</span>
+        </span>
+        <span class="bp-settings-item-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
+        </span>
       </button>
     `;
   }).join("");
 
   stageEl.innerHTML = `
-    <div class="stage-head">
-      <div>
-        <h2 class="stage-title">${escapeHtml(t("settings_title"))}</h2>
-        <p class="stage-desc">${escapeHtml(t("settings_desc"))}</p>
+    <div class="bp-settings-page">
+      <div class="bp-settings-hero">
+        <div class="bp-settings-hero-copy">
+          <p class="bp-settings-eyebrow">${isEn ? "PREFERENCES" : "PREFERENSI"}</p>
+          <h2 class="bp-settings-title">${escapeHtml(t("settings_title"))}</h2>
+          <p class="bp-settings-sub">${escapeHtml(t("settings_desc"))}</p>
+        </div>
+        <div class="bp-settings-hero-meta">
+          <span class="bp-settings-version">v${APP_VERSION}</span>
+        </div>
       </div>
-      <span class="tag">V${APP_VERSION}</span>
+      <div class="bp-settings-menu" role="list">${menuHtml}</div>
     </div>
-    <div class="tool-list">${menuHtml}</div>
   `;
   playPageEnter();
 }
@@ -2338,7 +2353,7 @@ function renderBackupSettings() {
   return `
     <div class="setting-group">
       <div class="field-label">${isEn ? "DATA BACKUP" : "CADANGKAN DATA"}</div>
-      <div class="alert alert-info path-info" style="margin-bottom:10px;">
+      <div class="alert alert-info path-info bp-settings-backup-note">
         ${isEn
       ? `Back up your ${items.length} saved Music &amp; Gallery items, custom titles, and app preferences to a JSON file.`
       : `Simpan ${items.length} item Music &amp; Galeri, judul kustom, dan semua pengaturan aplikasi ke file JSON.`}
@@ -2347,26 +2362,26 @@ function renderBackupSettings() {
         <button type="button" class="btn btn-primary" id="exportBackupBtn">
           ${isEn ? "Export Backup (.json)" : "Ekspor Backup (.json)"}
         </button>
-        <label class="btn" style="text-align:center;cursor:pointer;">
+        <label class="btn bp-settings-file-btn">
           ${isEn ? "Import / Restore (.json)" : "Impor / Pulihkan (.json)"}
           <input type="file" id="importBackupInput" accept=".json,application/json,text/plain,*/*" hidden />
         </label>
         <button type="button" class="btn" id="syncFolderBackupBtn">
           ${isEn ? "Scan &amp; Sync Download/Blackpage" : "Pindai &amp; Sinkron Folder Blackpage"}
         </button>
-        <label class="btn" style="text-align:center;cursor:pointer;">
+        <label class="btn bp-settings-file-btn">
           ${isEn ? "Pick Local Files (MP3/MP4/JSON)" : "Pilih File Lokal (MP3/MP4/JSON)"}
           <input type="file" id="pickLocalFilesBackupInput" multiple accept=".json,.mp3,.m4a,.wav,.mp4,.mkv,.jpg,.jpeg,.png,.webp,audio/*,video/*,image/*" hidden />
         </label>
       </div>
     </div>
 
-    <div class="setting-group" style="margin-top:14px;">
+    <div class="setting-group">
       <div class="field-label">${isEn ? "CONNECTION" : "KONEKSI SERVER"}</div>
       <button type="button" class="btn" id="pingApiBtn">${isEn ? "Test Server Latency" : "Tes Kecepatan Server"}</button>
     </div>
 
-    <div id="backupFeedback" style="margin-top:10px;"></div>
+    <div id="backupFeedback"></div>
   `;
 }
 
@@ -2433,9 +2448,9 @@ function renderTentangSettings() {
       </div>
     </div>
 
-    <div class="setting-group" style="margin-top:16px;">
+    <div class="setting-group">
       <div class="field-label">${isEn ? "COMMUNITY" : "KOMUNITAS"}</div>
-      <a class="bp-about-row is-clickable" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener" style="text-decoration:none;">
+      <a class="bp-about-row is-clickable" href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener">
         <div class="bp-about-left">
           <span class="bp-about-icon">${ABOUT_ICONS.github}</span>
           <div class="bp-about-text">
@@ -2497,7 +2512,7 @@ function renderUmumSettings() {
             <div class="theme-option-title">${escapeHtml(item.title)}</div>
             <div class="theme-option-sub">${escapeHtml(item.sub)}</div>
           </div>
-          <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <div class="bp-toggle-trailing">
             <span class="bp-toggle-state ${prefs[item.key] ? "is-on" : "is-off"}">${prefs[item.key] ? "ON" : "OFF"}</span>
             <span class="toggle-switch ${prefs[item.key] ? "on" : ""}">
               <span class="toggle-knob"></span>
@@ -2646,6 +2661,7 @@ function renderSettingDetail(sectionId, fromPopstate = false) {
   const section = SETTINGS_SECTIONS.find((s) => s.id === sectionId);
   if (!section) return renderSettings(fromPopstate);
 
+  const isEn = getLang() === "en";
   activePage = `settings:${section.id}`;
   pushRoute(activePage, fromPopstate);
   renderNav();
@@ -2663,17 +2679,23 @@ function renderSettingDetail(sectionId, fromPopstate = false) {
             : renderTentangSettings();
 
   stageEl.innerHTML = `
-    <div class="tool-topbar">
-      <button type="button" class="btn btn-sm" data-page="settings">${escapeHtml(t("back_settings"))}</button>
-      <span class="tag">${section.num}</span>
-    </div>
-    <div class="stage-head">
-      <div>
-        <h2 class="stage-title">${escapeHtml(title)}</h2>
-        <p class="stage-desc">${escapeHtml(desc)}</p>
+    <div class="bp-settings-detail">
+      <div class="bp-settings-detail-bar">
+        <button type="button" class="bp-settings-back" data-page="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+          <span>${escapeHtml(t("back_settings"))}</span>
+        </button>
+        <span class="bp-settings-section-num">${section.num}</span>
+      </div>
+      <div class="bp-settings-detail-head">
+        <p class="bp-settings-eyebrow">${isEn ? "SETTINGS" : "PENGATURAN"}</p>
+        <h2 class="bp-settings-detail-title">${escapeHtml(title)}</h2>
+        <p class="bp-settings-detail-desc">${escapeHtml(desc)}</p>
+      </div>
+      <div class="bp-settings-detail-body">
+        ${bodyHtml}
       </div>
     </div>
-    ${bodyHtml}
   `;
   playPageEnter();
 
