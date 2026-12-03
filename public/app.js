@@ -14,7 +14,7 @@ const PREFS_KEY = "tools_op_prefs_v1";
 const ONBOARDED_KEY = "tools_op_onboarded_v1";
 const INTRO_STYLE_KEY = "tools_op_intro_style_v1";
 const APP_VERSION = "1.7.0";
-const UI_VERSION = "1.7.10";
+const UI_VERSION = "1.7.11";
 const GITHUB_REPO = "Ricardo169zzz/blackpage";
 
 const DEFAULT_PREFS = {
@@ -230,20 +230,20 @@ const BILIBILI_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none
 const REDNOTE_SVG = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h5M8 17h7"/></svg>`;
 
 const SUPPORT_DOWNLOADERS = [
-  { id: "tiktok-dl", shortName: "TikTok", icon: TIKTOK_SVG, color: "card-yellow" },
-  { id: "douyin-dl", shortName: "Douyin", icon: DOUYIN_SVG, color: "card-yellow" },
-  { id: "youtube-dl", shortName: "YouTube", icon: YOUTUBE_SVG, color: "card-yellow" },
-  { id: "spotify-dl", shortName: "Spotify", icon: SPOTIFY_SVG, color: "card-yellow" },
-  { id: "instagram-dl", shortName: "Instagram", icon: INSTAGRAM_SVG, color: "card-yellow" },
-  { id: "facebook-dl", shortName: "Facebook", icon: FACEBOOK_SVG, color: "card-yellow" },
-  { id: "threads-dl", shortName: "Threads", icon: THREADS_SVG, color: "card-yellow" },
-  { id: "reddit-dl", shortName: "Reddit", icon: REDDIT_SVG, color: "card-yellow" },
-  { id: "capcut-dl", shortName: "CapCut", icon: CAPCUT_SVG, color: "card-yellow" },
-  { id: "pinterest-dl", shortName: "Pinterest", icon: PINTEREST_SVG, color: "card-yellow" },
-  { id: "pixiv-dl", shortName: "Pixiv", icon: PIXIV_SVG, color: "card-yellow" },
-  { id: "bilibili-dl", shortName: "Bilibili", icon: BILIBILI_SVG, color: "card-yellow" },
-  { id: "rednote-dl", shortName: "RedNote", icon: REDNOTE_SVG, color: "card-yellow" },
-  { id: "aio-dl", shortName: "All Link", icon: AIO_SVG, color: "card-yellow" },
+  { id: "tiktok-dl", shortName: "TikTok", icon: TIKTOK_SVG, type: "Video" },
+  { id: "douyin-dl", shortName: "Douyin", icon: DOUYIN_SVG, type: "Video" },
+  { id: "youtube-dl", shortName: "YouTube", icon: YOUTUBE_SVG, type: "Video" },
+  { id: "spotify-dl", shortName: "Spotify", icon: SPOTIFY_SVG, type: "Audio" },
+  { id: "instagram-dl", shortName: "Instagram", icon: INSTAGRAM_SVG, type: "Social" },
+  { id: "facebook-dl", shortName: "Facebook", icon: FACEBOOK_SVG, type: "Social" },
+  { id: "threads-dl", shortName: "Threads", icon: THREADS_SVG, type: "Social" },
+  { id: "reddit-dl", shortName: "Reddit", icon: REDDIT_SVG, type: "Social" },
+  { id: "capcut-dl", shortName: "CapCut", icon: CAPCUT_SVG, type: "Template" },
+  { id: "pinterest-dl", shortName: "Pinterest", icon: PINTEREST_SVG, type: "Image" },
+  { id: "pixiv-dl", shortName: "Pixiv", icon: PIXIV_SVG, type: "Image" },
+  { id: "bilibili-dl", shortName: "Bilibili", icon: BILIBILI_SVG, type: "Video" },
+  { id: "rednote-dl", shortName: "RedNote", icon: REDNOTE_SVG, type: "Social" },
+  { id: "aio-dl", shortName: "All Link", icon: AIO_SVG, type: "Universal" },
 ];
 
 const TOOLS = [
@@ -959,12 +959,13 @@ function renderToolsAreaHtml() {
 function renderSupportDownloadersHtml() {
   return SUPPORT_DOWNLOADERS.map(
     (d, idx) => `
-      <button type="button" class="tool-card support-card ${d.color}" style="--stagger-i:${idx};">
-        <span class="tool-icon">${d.icon}</span>
-        <div class="tool-card-body">
-          <h3 class="tool-card-title">${escapeHtml(d.shortName)}</h3>
+      <div class="bp-support-card support-card" style="--stagger-i:${idx};">
+        <span class="bp-support-icon" aria-hidden="true">${d.icon}</span>
+        <div class="bp-support-meta">
+          <span class="bp-support-name">${escapeHtml(d.shortName)}</span>
+          <span class="bp-support-type">${escapeHtml(d.type || "")}</span>
         </div>
-      </button>
+      </div>
     `
   ).join("");
 }
@@ -1008,13 +1009,19 @@ function renderHome(fromPopstate = false) {
       <span class="tag comic-hero-pill">${getLang() === "en" ? "OPEN &rarr;" : "BUKA &rarr;"}</span>
     </button>
 
-    <div class="panel-card">
-      <div class="support-head" style="border-top:0;padding-top:0;">
-        <div class="field-label" style="margin:0;">SUPPORT TOOLS</div>
-        <span class="tag">${SUPPORT_DOWNLOADERS.length} ${getLang() === "en" ? "ACTIVE" : "AKTIF"}</span>
+    <section class="panel-card bp-support-section">
+      <div class="bp-support-head">
+        <div class="bp-support-head-copy">
+          <p class="bp-support-eyebrow">${getLang() === "en" ? "SUPPORTED PLATFORMS" : "PLATFORM DIDUKUNG"}</p>
+          <h3 class="bp-support-title">Support Tools</h3>
+          <p class="bp-support-desc">${getLang() === "en"
+            ? `${SUPPORT_DOWNLOADERS.length} platforms ready via Universal Downloader.`
+            : `${SUPPORT_DOWNLOADERS.length} platform siap lewat Universal Downloader.`}</p>
+        </div>
+        <span class="bp-support-count">${SUPPORT_DOWNLOADERS.length}</span>
       </div>
-      <div class="tool-list tool-grid-3">${renderSupportDownloadersHtml()}</div>
-    </div>
+      <div class="bp-support-grid">${renderSupportDownloadersHtml()}</div>
+    </section>
   `;
   stageEl.classList.remove("home-stagger", "is-waiting", "is-entering");
   const shouldStagger =

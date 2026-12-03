@@ -1,7 +1,7 @@
 {
-  "version": "1.7.10",
+  "version": "1.7.11",
   "notes": [
-    "UI: hapus garis border topbar/nav agar menyatu dengan background"
+    "Home: upgrade Support Tools showcase (visual/layout premium)"
   ],
   "files": [
     {
